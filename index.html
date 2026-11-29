@@ -115,7 +115,7 @@ orbitCam.position.set(4.35, 12.5, 11.5);
 const orbit = new OrbitControls(orbitCam, canvas);
 orbit.target.set(4.35, 0, 3.7);
 orbit.maxPolarAngle = Math.PI * 0.49;
-orbit.minDistance = 3; orbit.maxDistance = 30;
+orbit.minDistance = 3; orbit.maxDistance = 45;
 orbit.enableDamping = true;
 orbit.enabled = false;
 orbit.update();
@@ -525,6 +525,9 @@ function resize() {
   // 세로 화면(휴대폰)에서는 좌우 시야가 너무 좁아지지 않게 수직 화각을 넓힌다
   walkCam.fov = w < h ? Math.min(100, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(33)) * h / w) * 180 / Math.PI) : 72;
   for (const c of [walkCam, orbitCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+  // 조감도: 화면 비율에 맞춰 집 전체가 들어오도록 거리 조정
+  const dist = 17 * Math.max(1, 0.95 * h / w);
+  orbitCam.position.sub(orbit.target).setLength(dist).add(orbit.target);
 }
 addEventListener('resize', resize); resize();
 setMode('walk');
