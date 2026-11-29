@@ -522,6 +522,8 @@ $('map').addEventListener('click', (e) => {
 /* ───────────── 루프 ───────────── */
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  // 세로 화면(휴대폰)에서는 좌우 시야가 너무 좁아지지 않게 수직 화각을 넓힌다
+  walkCam.fov = w < h ? Math.min(100, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(33)) * h / w) * 180 / Math.PI) : 72;
   for (const c of [walkCam, orbitCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
 }
 addEventListener('resize', resize); resize();
