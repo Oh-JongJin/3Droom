@@ -465,7 +465,7 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   const side = Math.abs(Math.sin(rot)) > .5, hw = (side ? D : W) / 2, hd = (side ? W : D) / 2;
   blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
   const fp = toWorld(0, D / 2 + .2);
-  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .3, hl: [seatMat], label: '소파' });
+  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .3, label: '소파' });
 }
 addSofa(2.25, .1 + .02 + .49, 0);   // 거실 위쪽(북쪽) 벽에 붙여 배치, 창을 왼쪽에 두고 방 쪽을 바라봄
 
@@ -778,8 +778,7 @@ function frame(now) {
     if (keys.has('ArrowRight')) player.yaw -= dt * 1.8;
     f -= stick.y; s += stick.x;
     const l = Math.hypot(f, s);
-    if (l > 0 && player.sit) standUp();
-    else if (l > 0) {
+    if (l > 0 && !player.sit) {   // 앉아 있는 동안은 이동 불가 (E 로 일어서기)
       const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3.2 : 1.7) * dt / Math.max(1, l);
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
       player.x += (-sin * f + cos * s) * sp; player.z += (-cos * f - sin * s) * sp;
