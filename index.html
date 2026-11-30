@@ -508,7 +508,7 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     box(w / 2 - .004, .71, dt - .01, sx * w / 4, .05 + .71 / 2, d / 2 - dt / 2, low, g);      // 냉동실 문
   }
 }
-addFridge(9.15 - .01 - .459, 4.1 - .01 - .457, -Math.PI / 2);   // 주방 확장부 안쪽 구석(욕실 문 오른쪽, 창 쪽 벽)에 딱 맞게, 주방 쪽을 바라봄
+addFridge(9.15 - .01 - .459, 2.7, -Math.PI / 2);   // 주방 확장부(창 쪽 벽) 가운데쯤에 배치, 주방 쪽을 바라봄
 function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
   const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
   const bar = (len, x, y, z, axis) => {
