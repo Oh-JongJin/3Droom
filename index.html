@@ -472,16 +472,42 @@ function placed(cx, cz, rot, w, d) {   // 회전된 그룹 + 축 정렬 충돌 �
   blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
   return g;
 }
-function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫이
-  const w = 1.0, d = .6, h = 2.0, g = placed(cx, cz, rot, w, d);
+function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫이 (E 로 열고 닫기)
+  const w = 1.0, d = .6, h = 2.0, p = .018, y0 = .07, ih = h - y0, g = placed(cx, cz, rot, w, d);
   const body = std({ color: 0xf1efe9, roughness: .6 }), front = std({ color: 0xfaf9f5, roughness: .45 });
-  box(w, .07, d - .04, 0, .035, -.02, std({ color: 0xd8d5cd }), g);
-  box(w, h - .07, d - .02, 0, .07 + (h - .07) / 2, -.01, body, g);
+  box(w, y0, d - .04, 0, y0 / 2, -.02, std({ color: 0xd8d5cd }), g);                     // 걸레받이
+  box(w, ih, p, 0, y0 + ih / 2, -d / 2 + p / 2, body, g);                                // 뒤판
+  for (const sx of [-1, 1]) box(p, ih, d - .03, sx * (w / 2 - p / 2), y0 + ih / 2, -.015, body, g);   // 옆판
+  for (const y of [y0 + p / 2, h - p / 2, 1.72]) box(w - p * 2, p, d - .05, 0, y, -.02, body, g);     // 바닥 · 천판 · 선반
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, w - p * 2, 10), M.inox);
+  rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.63, -.02); g.add(rail);
+  const cols = [0x2f3640, 0xe8e4da, 0x8a9aa8, 0xb9a58c, 0x4a5a6a, 0x6b7a63, 0x9b6f5a, 0xd7cfc2, 0x1f2328];
+  for (let i = 0; i < 9; i++) {                                                          // 걸린 옷
+    const len = .75 + ((i * 37) % 5) * .09, m = new THREE.Mesh(new RoundedBoxGeometry(.05, len, .42, 3, .015), std({ color: cols[(i * 4 + 1) % 9], roughness: 1 }));
+    m.position.set(-.4 + i * .1, 1.6 - len / 2, -.02); g.add(m);
+  }
+  for (const [x, c] of [[-.25, 0xd9d2c4], [.2, 0x8f9aa3]]) { box(.36, .16, .4, x, 1.81, -.03, std({ color: c, roughness: .9 }), g); box(.36, .2, .4, x, y0 + p + .1, -.03, std({ color: c, roughness: .9 }), g); }
+  const parts = [];
+  for (const sx of [-1, 1]) {                                                            // 문짝 (바깥쪽 경첩)
+    const pivot = new THREE.Group(); pivot.position.set(sx * w / 2, 0, d / 2 - .01); g.add(pivot);
+    box(w / 2 - .006, h - .09, .02, -sx * w / 4, .08 + (h - .09) / 2, 0, front, pivot);
+    box(.014, .28, .025, -sx * (w / 2 - .045), 1.05, .022, M.inox, pivot);
+    parts.push({ pivot, angle: sx * 1.48 });
+  }
+  doors.push({ parts, open: false, t: 0, locked: false, label: '옷장',
+    x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
+}
+function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정
+  const w = .914, h = 1.86, d = .918, dt = .09, g = placed(cx, cz, rot, w, d);
+  const body = std({ color: 0x55585b, roughness: .5, metalness: .4 });
+  const up = std({ color: 0xddd6c9, roughness: .3 }), low = std({ color: 0xc9c2b5, roughness: .3 });
+  box(w, h - .03, d - dt, 0, .03 + (h - .03) / 2, -dt / 2, body, g);
   for (const sx of [-1, 1]) {
-    box(w / 2 - .006, h - .09, .02, sx * w / 4, .08 + (h - .09) / 2, d / 2 - .01, front, g);
-    box(.014, .28, .025, sx * .045, 1.05, d / 2 + .012, M.inox, g);
+    box(w / 2 - .004, 1.07, dt - .01, sx * w / 4, .78 + 1.07 / 2, d / 2 - dt / 2, up, g);     // 냉장실 문
+    box(w / 2 - .004, .71, dt - .01, sx * w / 4, .05 + .71 / 2, d / 2 - dt / 2, low, g);      // 냉동실 문
   }
 }
+addFridge(6.955, 4.14 - .01 - .459, Math.PI);   // 주방: 욕실 문 왼쪽 벽에 붙여 배치 (주방 쪽을 바라봄)
 function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
   const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
   const bar = (len, x, y, z, axis) => {
@@ -647,7 +673,7 @@ function frame(now) {
 
   for (const d of doors) {
     const target = d.open ? 1 : 0;
-    if (d.t !== target) { d.t += Math.sign(target - d.t) * Math.min(Math.abs(target - d.t), dt * 2.5); d.pivot.rotation.y = d.openAngle * d.t; }
+    if (d.t !== target) { d.t += Math.sign(target - d.t) * Math.min(Math.abs(target - d.t), dt * 2.5); if (d.parts) for (const q of d.parts) q.pivot.rotation.y = q.angle * d.t; else d.pivot.rotation.y = d.openAngle * d.t; }
   }
 
   if (mode === 'walk') {
@@ -672,7 +698,7 @@ function frame(now) {
     const d = nearDoor(), touch = matchMedia('(pointer:coarse)').matches;
     $('door').style.display = d && touch ? 'block' : 'none';
     $('hint').style.opacity = d && !touch ? 1 : 0;
-    if (d) $('hint').innerHTML = `<b>E</b> · 문 ${d.open ? '닫기' : '열기'}`;
+    if (d) $('hint').innerHTML = `<b>E</b> · ${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
     renderer.render(scene, walkCam);
   } else {
     $('door').style.display = 'none'; $('hint').style.opacity = 0;
