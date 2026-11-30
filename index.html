@@ -439,6 +439,29 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
 }
 addSofa(2.25, .1 + .02 + .49, 0);   // 거실 위쪽(북쪽) 벽에 붙여 배치, 창을 왼쪽에 두고 방 쪽을 바라봄
 
+/* ───────────── 가구: 퀸 사이즈 침대 (매트리스 150 × 200 cm) — 머리맡이 +x 방향 ───────────── */
+function addBed(headX, cz) {
+  const L = 2.1, Wd = 1.6, cx = headX - .05 - L / 2;
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); scene.add(g);
+  const wood = std({ color: 0xb98f62, roughness: .6 }), linen = std({ color: 0xf4f2ec, roughness: 1 }),
+    duvet = std({ color: 0xd9d4c8, roughness: 1 });
+  const rb = (w, h, d, x, y, z, r, mat) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), mat); m.position.set(x, y, z); g.add(m); return m; };
+  rb(.05, 1.0, Wd, L / 2 + .025, .5, 0, .015, wood);                       // 헤드보드
+  rb(L, .18, Wd, 0, .21, 0, .015, wood);                                   // 프레임
+  for (const x of [-L / 2 + .08, L / 2 - .08]) for (const z of [-Wd / 2 + .08, Wd / 2 - .08]) box(.06, .12, .06, x, .06, z, wood, g);
+  rb(2.0, .25, 1.5, 0, .425, 0, .07, linen);                               // 매트리스
+  rb(1.4, .1, 1.58, -.32, .57, 0, .05, duvet);                             // 이불
+  rb(.14, .11, 1.58, .42, .575, 0, .05, linen);                            // 접힌 이불 깃
+  for (const z of [-.38, .38]) rb(.42, .14, .66, .74, .6, z, .065, linen).rotation.z = .12;   // 베개
+  const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
+  const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(L + .35, Wd + .3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = .004; g.add(sh);
+  blockCollider(cx - L / 2, cz - Wd / 2, headX, cz + Wd / 2);
+}
+addBed(4.44, 5.75);   // 방 1: 방 2 쪽(오른쪽) 벽에 머리맡을 붙여 배치
+
 /* ───────────── 이동 / 충돌 ───────────── */
 const player = { x: 5.1, z: 1.75, yaw: Math.PI, pitch: 0 };
 const PR = 0.2;
