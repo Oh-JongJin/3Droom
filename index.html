@@ -713,8 +713,8 @@ addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장
   });
   blockCollider(ux - .11, uz - .11, ux + .11, uz + .11);
 }
-function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
-  const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
+function addRack(cx, cz, rot, seed, w = 1.2) {    // 대형 옷 행거 (기본 폭 120) × 45 × 170 cm
+  const d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
   const bar = (len, x, y, z, axis) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, len, 10), M.black); m.position.set(x, y, z);
     if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; g.add(m);
@@ -730,11 +730,37 @@ function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 c
     m.position.set(x, h - .11 - len / 2, 0); g.add(m);
     box(.006, .09, .006, x, h - .065, 0, M.inox, g);
   }
-  for (const x of [-.32, .05, .36]) box(.3, .11 + (x + .4) * .05, .26, x, .24 + (x + .4) * .025, 0, std({ color: x > 0 ? 0xd9d2c4 : 0x8f9aa3, roughness: .9 }), g);  // 수납 박스
+  for (const x of [-.32, .05, .36]) box(.3 * w / 1.2, .11 + (x + .4) * .05, .26, x * w / 1.2, .24 + (x + .4) * .025, 0, std({ color: x > 0 ? 0xd9d2c4 : 0x8f9aa3, roughness: .9 }), g);  // 수납 박스
 }
-// 방 2: 문 들어가서 오른쪽(서쪽) 벽에 옷장 2개, 맞은편(욕실 쪽) 벽에 행거 2개
-addWardrobe(4.56 + .3, 5.6, Math.PI / 2); addWardrobe(4.56 + .3, 6.6, Math.PI / 2);
-addRack(7.14 - .235, 4.95, -Math.PI / 2, 7); addRack(7.14 - .235, 6.2, -Math.PI / 2, 91);
+// 방 2: 문 들어가서 오른쪽(방 1 쪽) 벽에 행거 2개, 맞은편(욕실 쪽) 벽에 옷장 2개
+// (방 1 쪽 벽은 열린 방문 뒤로 2.05 m만 남아 행거 폭을 120 → 100 cm로 줄임)
+addWardrobe(7.14 - .3, 5.6, -Math.PI / 2); addWardrobe(7.14 - .3, 6.6, -Math.PI / 2);
+addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.PI / 2, 91, 1.0);
+{ // 주방 식탁: 흰색 원형 테이블(지름 100 cm) + 흰색 의자 2개 — 욕실 문 왼쪽 벽 앞
+  const tx = 6.45, tz = 3.5, wh = std({ color: 0xfbfbf8, roughness: .35 }), leg = std({ color: 0xe6e4de, roughness: .4 });
+  cyl(.5, .025, tx, .7375, tz, wh, 48); cyl(.035, .7, tx, .375, tz, leg, 16); cyl(.24, .025, tx, .0125, tz, leg, 32);
+  blockCollider(tx - .36, tz - .36, tx + .36, tz + .36);
+  for (const sx of [-1, 1]) {                                              // 의자: 테이블을 마주 봄
+    const c = new THREE.Group(); c.position.set(tx + sx * .74, 0, tz); c.rotation.y = sx > 0 ? Math.PI : 0; scene.add(c);
+    const rb = (w, h, d, x, y, z, r) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, r), wh); m.position.set(x, y, z); c.add(m); return m; };
+    rb(.42, .04, .42, 0, .45, 0, .018); rb(.035, .4, .4, -.2, .68, 0, .016).rotation.z = .12;
+    for (const x of [-.17, .17]) for (const z of [-.17, .17]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.016, .012, .43, 10), leg); l.position.set(x, .215, z); c.add(l); }
+    blockCollider(tx + sx * .74 - .2, tz - .2, tx + sx * .74 + .2, tz + .2);
+  }
+  cyl(.06, .12, tx, .81, tz, std({ color: 0xdfe8ea, roughness: .15, transparent: true, opacity: .6 }), 16);   // 유리 화병
+}
+{ // 냉장고 왼쪽(창 아래) 주방 수납 선반 (폭 115 × 깊이 40 × 높이 90 cm) + 전자레인지 · 밥솥
+  const wh = std({ color: 0xf4f3ef, roughness: .5 }), x = 9.15 - .01 - .2, z0 = 1.7, w = 1.15, d = .4, zc = z0 + w / 2, h = .9;
+  for (const z of [z0 + .01, z0 + w - .01]) box(d, h, .02, x, h / 2, z, wh);
+  for (const y of [.06, .47, h - .01]) box(d, .02, w - .02, x, y, zc, wh);
+  box(.34, .27, .46, x, h + .135, zc - .28, std({ color: 0x2b2d31, roughness: .4 })); box(.006, .2, .3, x - .172, h + .135, zc - .33, std({ color: 0x0e1013, roughness: .1 }));   // 전자레인지
+  { const m = new THREE.Mesh(new RoundedBoxGeometry(.27, .24, .27, 5, .07), std({ color: 0xf7f7f5, roughness: .3 })); m.position.set(x, h + .12, zc + .32); scene.add(m); box(.02, .05, .12, x - .135, h + .16, zc + .32, std({ color: 0x8a8d91, metalness: .5, roughness: .3 })); }   // 밥솥
+  const cols = [0xd9d2c4, 0xc9a24a, 0x8f9aa3, 0xb85c4a, 0xe8e2d4, 0x7fa37a];
+  for (let i = 0; i < 4; i++) cyl(.05, .16, x, .48 + .08, z0 + .16 + i * .14, std({ color: cols[i], roughness: .5 }), 14);
+  box(.3, .2, .34, x, .58, z0 + .9, std({ color: cols[4], roughness: .9 }));
+  for (const [z, c] of [[.3, 0xb9a58c], [.84, 0xd9d2c4]]) box(.32, .28, .46, x, .07 + .14, z0 + z, std({ color: c, roughness: .9 }));
+  blockCollider(x - d / 2, z0, x + d / 2, z0 + w);
+}
 
 /* ───────────── 이동 / 충돌 ───────────── */
 const player = { x: 5.1, z: 1.75, yaw: Math.PI, pitch: 0, eye: EYE, sit: null };
