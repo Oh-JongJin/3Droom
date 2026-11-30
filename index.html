@@ -524,7 +524,7 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
   rb(2.0, .25, 1.5, 0, .425, 0, .07, linen);                               // 매트리스
   rb(1.4, .1, 1.58, -.32, .57, 0, .05, duvet);                             // 이불
   rb(.14, .11, 1.58, .42, .575, 0, .05, linen);                            // 접힌 이불 깃
-  for (const z of [-.38, .38]) rb(.42, .14, .66, .74, .6, z, .065, linen).rotation.z = .12;   // 베개
+  for (const z of [-.37, .37]) rb(.4, .13, .6, .74, .6, z, .06, linen).rotation.z = .12;   // 베개 (국내 일반 규격 40 × 60 cm)
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
