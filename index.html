@@ -620,7 +620,18 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
   doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고', hl: [handleMat],
     x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
 }
-addFridge(9.15 - .01 - .459, 2.7, -Math.PI / 2);   // 주방 확장부(창 쪽 벽) 가운데쯤에 배치, 주방 쪽을 바라봄
+addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장부: 욕실 쪽 벽에서 30 cm 띄워 배치, 주방 쪽을 바라봄
+{ // 냉장고와 욕실 쪽 벽 사이 30 cm 틈새 선반 (폭 26 × 깊이 45 × 높이 150 cm)
+  const white = std({ color: 0xf4f3ef, roughness: .5 }), x = 9.15 - .01 - .225, z = 4.1 - .15, w = .26, d = .45, h = 1.5;
+  for (const sz of [-1, 1]) box(d, h, .015, x, h / 2, z + sz * (w / 2 - .0075), white);
+  const cols = [0xd9d2c4, 0x8f9aa3, 0xc9a24a, 0x7fa37a, 0xe8e2d4, 0xb85c4a];
+  [.04, .4, .76, 1.12, 1.485].forEach((y, i) => {
+    box(d, .015, w - .03, x, y, z, white);
+    if (i < 4) { box(.16, .2 + (i % 2) * .06, .18, x - .1, y + .0075 + (.2 + (i % 2) * .06) / 2, z, std({ color: cols[i], roughness: .8 }));
+      cyl(.035, .22, x + .1, y + .0075 + .11, z - .04, std({ color: cols[i + 2], roughness: .5 }), 12); }
+  });
+  blockCollider(x - d / 2, z - .15, x + d / 2, z + .15);
+}
 function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
   const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
   const bar = (len, x, y, z, axis) => {
