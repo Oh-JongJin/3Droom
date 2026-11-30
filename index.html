@@ -422,8 +422,8 @@ box(.6, .85, .6, .45, .425, 5.95, M.washer);
   const r = new THREE.Mesh(new THREE.TorusGeometry(.2, .02, 8, 32), M.inox); r.position.set(.45, .42, 5.645); scene.add(r); }
 blockCollider(.15, 5.65, .75, 6.25);
 
-/* ───────────── 가구: IKEA MALMKÖPING 말름셰핑 3인용 소파 (티블레뷔 그레이그린) ─────────────
-   제품 치수: 폭 253(2인용은 180) · 높이(등쿠션 포함) 100 · 시트 높이 45 · 바닥 여유 4 cm. 깊이는 표기가 없어 약 98 cm로 가정 */
+/* ───────────── 가구: IKEA MALMKÖPING 말름셰핑 2인용 소파 (티블레뷔 그레이그린) ─────────────
+   제품 치수: 폭 180(3인용은 253) · 높이(등쿠션 포함) 100 · 시트 높이 45 · 바닥 여유 4 cm. 깊이는 표기가 없어 약 98 cm로 가정 */
 function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   const D = .98, ARM = .2, IN = W - ARM * 2, zb = -D / 2;
   const tex = makeTex(256, 1, (g, s) => {
@@ -467,7 +467,7 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   const fp = toWorld(0, D / 2 + .2);
   doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .3, label: '소파' });
 }
-addSofa(2.25, .1 + .02 + .49, 0);   // 거실 위쪽(북쪽) 벽에 붙여 배치, 창을 왼쪽에 두고 방 쪽을 바라봄
+addSofa(2.1, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽에 붙여 배치, 창을 왼쪽에 두고 방 쪽을 바라봄
 
 /* ───────────── 가구: 퀸 사이즈 침대 (매트리스 150 × 200 cm) — 머리맡이 +x 방향 ───────────── */
 function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿는 벽면 위의 점, rot = 머리 방향 회전
