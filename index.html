@@ -184,6 +184,7 @@ const texPlank = makeTex(1024, 1.44, (g, s) => {          // 실제 바닥: 밝�
     g.fillStyle = 'rgba(120,112,102,.28)'; g.fillRect(0, r * rh, s, 1.5);      // 판재 사이 줄눈
   }
 });
+texPlank.rotation = Math.PI / 2;   // 판재 결이 평면도 기준 세로(위아래) 방향
 const texBathFloor = makeTex(256, 0.6, (g, s) => {       // 욕실 바닥: 회색 30cm 타일
   g.fillStyle = '#9da3a9'; g.fillRect(0, 0, s, s); speckle(g, s, 3000, .07);
   g.strokeStyle = '#dfe2e4'; g.lineWidth = 4;
