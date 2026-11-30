@@ -88,8 +88,8 @@ const T_EXT = 0.2, T_INT = 0.12;
 const ROOMS = [
   { id:'living',  name:'거실',   size:'4.5 × 3.6 m', floor:'main', color:'#eee0c6',
     poly:[[0,0],[4.5,0],[4.5,3.6],[0,3.6]], label:[2.25,1.8], tp:[3.3,1.8,Math.PI/2] },
-  { id:'kitchen', name:'주방',   size:'약 4.2 × 3.0 m', floor:'main', color:'#eee0c6',
-    poly:[[4.5,2.05],[5.6,2.05],[5.6,1.2],[8.7,1.2],[8.7,4.2],[4.5,4.2]], label:[6.9,3.0], tp:[6.9,3.3,0] },
+  { id:'kitchen', name:'주방',   size:'약 4.75 × 3.0 m', floor:'main', color:'#eee0c6',
+    poly:[[4.5,2.05],[5.6,2.05],[5.6,1.2],[9.25,1.2],[9.25,4.2],[4.5,4.2]], label:[6.9,3.0], tp:[6.9,3.3,0] },
   { id:'entry',   name:'현관',   size:'', floor:'entry', color:'#d9d2c8',
     poly:[[4.5,1.2],[5.6,1.2],[5.6,2.05],[4.5,2.05]], label:[5.05,1.62], tp:[5.1,1.75,Math.PI] },
   { id:'room1',   name:'방 1',   size:'3.6 × 3.6 m', floor:'wood', color:'#e3eadf',
@@ -353,8 +353,9 @@ wall([.62, 7.2], [7.2, 7.2], T_EXT, M.ext, M.wall, [WIN(1.28, 2.78), WIN(4.48, 5
 wall([7.2, 7.2], [7.5, 7.2], T_EXT, M.ext, M.bath);
 wall([7.5, 7.2], [8.7, 6.0], T_EXT, M.ext, M.bath, [], [0, 0], { x: .85, y: 1.6, r: .24 });   // 욕실 사선(둥근 창)
 wall([8.7, 6.0], [8.7, 4.2], T_EXT, M.ext, M.bath);
-wall([8.7, 4.2], [8.7, 1.2], T_EXT, M.ext, M.wall, [WIN(.8, 2.2, 1.0, 2.0)]);                 // 주방 오른쪽
-wall([8.7, 1.2], [4.5, 1.2], T_EXT, M.ext, M.wall, [DOOR(3.2, 4.0, 'b', 'R', { locked: true, steel: true })], [.1, 0]); // 현관문
+wall([8.7, 4.2], [9.25, 4.2], T_EXT, M.ext, M.wall, [], [0, .1]);                             // 주방 확장부 아래(욕실보다 바깥으로 나온 부분)
+wall([9.25, 4.2], [9.25, 1.2], T_EXT, M.ext, M.wall, [WIN(1.15, 2.45, 1.0, 2.0)]);            // 주방 오른쪽 (발코니 확장)
+wall([9.25, 1.2], [4.5, 1.2], T_EXT, M.ext, M.wall, [DOOR(3.75, 4.55, 'b', 'R', { locked: true, steel: true })], [.1, 0]); // 현관문
 wall([4.5, 0], [4.5, 2.13], T_EXT, M.wall, M.wall);                                           // 거실–현관 사이
 for (const p of [[0, 6.52], [.62, 7.2], [7.5, 7.2], [8.7, 6.0]]) pillar(...p);
 // 내벽
@@ -507,7 +508,7 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     box(w / 2 - .004, .71, dt - .01, sx * w / 4, .05 + .71 / 2, d / 2 - dt / 2, low, g);      // 냉동실 문
   }
 }
-addFridge(6.955, 4.14 - .01 - .459, Math.PI);   // 주방: 욕실 문 왼쪽 벽에 붙여 배치 (주방 쪽을 바라봄)
+addFridge(9.15 - .01 - .459, 4.1 - .01 - .457, -Math.PI / 2);   // 주방 확장부 안쪽 구석(욕실 문 오른쪽, 창 쪽 벽)에 딱 맞게, 주방 쪽을 바라봄
 function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
   const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
   const bar = (len, x, y, z, axis) => {
@@ -627,7 +628,7 @@ canvas.addEventListener('pointerup', release); canvas.addEventListener('pointerc
 
 /* ───────────── 미니맵 ───────────── */
 const mapC = document.querySelector('#map canvas'), mg = mapC.getContext('2d');
-const MS = 40, MP = 16;                         // px/m, 여백 (캔버스 380×320)
+const MS = 38, MP = 16;                         // px/m, 여백 (캔버스 380×320)
 const mx = (x) => MP + x * MS, mz = (z) => MP + z * MS;
 function drawMap() {
   mg.clearRect(0, 0, 380, 320);
