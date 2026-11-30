@@ -640,6 +640,27 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
 }
 addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) 벽에, 옆면은 아래쪽 벽에 붙여 구석에 배치
 
+/* ───────────── 방 1: LG 스마트모니터 스윙 AI 라이트 32형(32U501SBWSTD1, 화이트) + 이동식 스윙 스탠드 ─────────────
+   화면 32형(대각 80 cm, 16:9 → 약 71 × 40 cm). 스탠드 치수는 제품 페이지에 없어 높이 약 1.25 m로 가정. 침대 발치에서 머리맡을 향함 */
+{
+  const px = 1.75, pz = 7.1 - .01 - .8, wh = std({ color: 0xf2f2f0, roughness: .4 });
+  { const b = new THREE.Mesh(new RoundedBoxGeometry(.44, .03, .44, 4, .014), wh); b.position.set(px + .08, .045, pz); scene.add(b); }
+  for (const x of [-.1, .26]) for (const z of [-.18, .18]) { const w = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), M.black); w.position.set(px + x, .022, pz + z); scene.add(w); }
+  { const pole = new THREE.Mesh(new RoundedBoxGeometry(.035, 1.2, .075, 4, .012), wh); pole.position.set(px, .06 + .6, pz); scene.add(pole); }
+  { const arm = box(.3, .035, .05, px + .13, 1.25, pz, wh); arm.rotation.z = .42; }
+  box(.02, .1, .1, px + .265, 1.31, pz, wh);
+  const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
+  g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#15171c'; g.fillRect(8, 8, 624, 338);
+  const gr = g.createLinearGradient(8, 8, 632, 150); gr.addColorStop(0, '#d9472b'); gr.addColorStop(.5, '#f08a3c'); gr.addColorStop(1, '#b8371f'); g.fillStyle = gr; g.fillRect(20, 20, 600, 130);
+  g.fillStyle = 'rgba(120,30,10,.55)'; g.beginPath(); g.moveTo(20, 150); g.lineTo(200, 70); g.lineTo(330, 120); g.lineTo(470, 50); g.lineTo(620, 110); g.lineTo(620, 150); g.fill();
+  ['#6fae4a', '#3f8fd0', '#d05a3f', '#e0b23c', '#8a5fd0'].forEach((col, i) => { g.fillStyle = col; g.fillRect(20 + i * 122, 160, 112, 34); });
+  ['#e9e9ee', '#d8232a', '#1f6feb', '#111', '#2aa84a', '#f5c518', '#444', '#7a3fe0', '#0aa', '#e67', '#333', '#888'].forEach((col, i) => { g.fillStyle = col; g.fillRect(20 + i * 50, 204, 44, 28); });
+  for (let i = 0; i < 6; i++) { g.fillStyle = `hsl(${i * 55 + 20},45%,${35 + (i % 3) * 10}%)`; g.fillRect(20 + i * 101, 244, 94, 60); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(.03, .425, .72), [new THREE.MeshBasicMaterial({ map: tex }), wh, wh, wh, wh, wh]); scr.position.set(px + .29, 1.31, pz); scene.add(scr);
+  blockCollider(px - .14, pz - .22, px + .3, pz + .22);
+}
+
 /* ───────────── 가구: 옷장 · 옷 행거 (방 2) — 로컬 기준 앞면이 +z, rot = ±π/2 로 벽에 붙임 ───────────── */
 function placed(cx, cz, rot, w, d) {   // 회전된 그룹 + 축 정렬 충돌 박스
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
