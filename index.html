@@ -383,7 +383,7 @@ wall([9.25, 1.2], [4.5, 1.2], T_EXT, M.ext, M.wall, [DOOR(3.75, 4.55, 'b', 'R', 
 wall([4.5, 0], [4.5, 2.13], T_EXT, M.wall, M.wall);                                           // 거실–현관 사이
 for (const p of [[0, 6.52], [.62, 7.2], [7.5, 7.2], [8.7, 6.0]]) pillar(...p);
 // 내벽
-wall([0, 3.6], [4.5, 3.6], T_INT, M.wall, M.wall, [DOOR(.1, .78, 'b', 'R', { closed: true }), DOOR(3.47, 4.35, 'b', 'R')]); // 세탁실문·방1문
+wall([0, 3.6], [4.5, 3.6], T_INT, M.wall, M.wall, [DOOR(.1, .78, 'a', 'R', { closed: true }), DOOR(3.47, 4.35, 'b', 'R')]); // 세탁실문·방1문
 wall([.9, 3.6], [.9, 7.2], T_INT, M.wall, M.wall);                                            // 방1–세탁실 사이 벽 (창 없음)
 wall([4.5, 3.6], [4.5, 7.2], T_INT, M.wall, M.wall);
 wall([4.5, 4.2], [7.2, 4.2], T_INT, M.wall, M.wall, [DOOR(.16, .95, 'a', 'R')]);               // 방2문
