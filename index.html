@@ -632,6 +632,14 @@ addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장
   });
   blockCollider(x - d / 2, z - .15, x + d / 2, z + .15);
 }
+{ // 현관 신발장 (폭 80 × 깊이 35 × 높이 150 cm) — 현관과 주방(싱크대·가스레인지) 사이에 세워 현관 쪽으로 문이 열리는 방향
+  const x0 = 5.6, d = .35, w = .8, h = 1.5, zc = 1.3 + w / 2, body = std({ color: 0xf1efe9, roughness: .6 }), front = std({ color: 0xfaf9f5, roughness: .45 });
+  box(d, .06, w - .02, x0 + d / 2 + .01, .03, zc, std({ color: 0xd8d5cd }));
+  box(d, h - .06, w, x0 + d / 2, .06 + (h - .06) / 2, zc, body);
+  for (const sz of [-1, 1]) { box(.016, h - .09, w / 2 - .006, x0 - .008, .075 + (h - .09) / 2, zc + sz * w / 4, front); box(.022, .22, .014, x0 - .026, .95, zc + sz * .04, M.inox); }
+  box(.2, .03, .3, x0 + d / 2, h + .015, zc - .15, std({ color: 0xb98f62, roughness: .6 }));       // 위에 올려둔 트레이
+  blockCollider(x0 - .016, 1.3, x0 + d, 1.3 + w);
+}
 { // 틈새 선반 앞 우산꽂이 (지름 22 × 높이 50 cm) + 우산 3개
   const ux = 8.35, uz = 3.95, metal = std({ color: 0x3a3d42, roughness: .5, metalness: .5, side: THREE.DoubleSide });
   const can = new THREE.Mesh(new THREE.CylinderGeometry(.11, .1, .5, 24, 1, true), metal); can.position.set(ux, .25, uz); scene.add(can);
