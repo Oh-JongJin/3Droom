@@ -162,6 +162,28 @@ const texWood = makeTex(512, 1.2, (g, s) => {            // 방: 밝은 오크 �
     g.fillStyle = 'rgba(90,60,30,.4)'; g.fillRect(0, r * rh, s, 1.5);
   }
 });
+const texPlank = makeTex(1024, 1.44, (g, s) => {          // 실제 바닥: 밝은 그레이지 화이트워시 나뭇결 데코타일 (폭 18cm 판재)
+  const rows = 8, rh = s / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = ((r * 0.41 + .13) % 1) * s;
+    for (let k = -1; k < 1; k++) {
+      const x0 = off + k * s, v = Math.random() * 10 - 5;
+      g.fillStyle = `rgb(${217 + v},${212 + v},${205 + v})`; g.fillRect(x0, r * rh, s, rh);
+      for (let i = 0; i < 70; i++) {                        // 길이 방향 나뭇결
+        const y = r * rh + Math.random() * rh, x = x0 + Math.random() * s, len = 80 + Math.random() * 500;
+        g.fillStyle = Math.random() < .55 ? `rgba(150,140,128,${.05 + Math.random() * .1})` : `rgba(255,255,255,${.06 + Math.random() * .12})`;
+        g.fillRect(x, y, len, 1 + Math.random() * 1.5);
+      }
+      for (let i = 0; i < 2; i++) {                         // 무늬결(타원형 결)
+        const cx = x0 + Math.random() * s, cy = r * rh + rh / 2;
+        g.strokeStyle = 'rgba(150,140,128,.1)'; g.lineWidth = 1.2;
+        for (let e = 1; e < 5; e++) { g.beginPath(); g.ellipse(cx, cy, 40 * e + 30, rh * .1 * e, 0, 0, 7); g.stroke(); }
+      }
+      g.fillStyle = 'rgba(120,112,102,.3)'; g.fillRect(x0, r * rh, 1.5, rh);   // 판재 끝 이음
+    }
+    g.fillStyle = 'rgba(120,112,102,.28)'; g.fillRect(0, r * rh, s, 1.5);      // 판재 사이 줄눈
+  }
+});
 const texBathFloor = makeTex(256, 0.6, (g, s) => {       // 욕실 바닥: 회색 30cm 타일
   g.fillStyle = '#9da3a9'; g.fillRect(0, 0, s, s); speckle(g, s, 3000, .07);
   g.strokeStyle = '#dfe2e4'; g.lineWidth = 4;
@@ -218,7 +240,7 @@ const M = {
   black: std({ color: 0x1c1e21, roughness: .4 }),
   washer: std({ color: 0x55595e, roughness: .4, metalness: .4 }),
   ceil: std({ color: 0xfbfaf6, side: THREE.BackSide }),
-  floors: { main: std({ map: texMain, roughness: .75 }), wood: std({ map: texWood, roughness: .75 }),
+  floors: { main: std({ map: texPlank, roughness: .7 }), wood: std({ map: texPlank, roughness: .7 }),
     bath: std({ map: texBathFloor, roughness: .7 }), laundry: std({ map: texLaundry, roughness: .5 }),
     entry: std({ map: texEntry, roughness: .6 }) },
 };
