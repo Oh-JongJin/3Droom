@@ -632,6 +632,18 @@ addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장
   });
   blockCollider(x - d / 2, z - .15, x + d / 2, z + .15);
 }
+{ // 틈새 선반 앞 우산꽂이 (지름 22 × 높이 50 cm) + 우산 3개
+  const ux = 8.55, uz = 3.95, metal = std({ color: 0x3a3d42, roughness: .5, metalness: .5, side: THREE.DoubleSide });
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(.11, .1, .5, 24, 1, true), metal); can.position.set(ux, .25, uz); scene.add(can);
+  cyl(.1, .01, ux, .005, uz, metal);
+  [[0x1f2a44, .05, .02, .08], [0xb23a3a, -.04, .04, -.1], [0xe9e4d6, 0, -.05, .05]].forEach(([c, ox, oz, tilt]) => {
+    const u = new THREE.Group(); u.position.set(ux + ox, .02, uz + oz); u.rotation.set(tilt, 0, -tilt); scene.add(u);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.028, .012, .62, 10), std({ color: c, roughness: .8 })); body.position.y = .33; u.add(body);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .16, 6), M.black); shaft.position.y = .72; u.add(shaft);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(.03, .009, 6, 12, Math.PI), M.black); handle.position.set(.03, .8, 0); u.add(handle);
+  });
+  blockCollider(ux - .11, uz - .11, ux + .11, uz + .11);
+}
 function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
   const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
   const bar = (len, x, y, z, axis) => {
