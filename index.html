@@ -384,7 +384,7 @@ wall([4.5, 0], [4.5, 2.13], T_EXT, M.wall, M.wall);                             
 for (const p of [[0, 6.52], [.62, 7.2], [7.5, 7.2], [8.7, 6.0]]) pillar(...p);
 // 내벽
 wall([0, 3.6], [4.5, 3.6], T_INT, M.wall, M.wall, [DOOR(.1, .78, 'b', 'R', { closed: true }), DOOR(3.47, 4.35, 'b', 'R')]); // 세탁실문·방1문
-wall([.9, 3.6], [.9, 7.2], T_INT, M.wall, M.wall, [WIN(.61, 3.0, .9, 2.0)]);                   // 방1–세탁실 창
+wall([.9, 3.6], [.9, 7.2], T_INT, M.wall, M.wall);                                            // 방1–세탁실 사이 벽 (창 없음)
 wall([4.5, 3.6], [4.5, 7.2], T_INT, M.wall, M.wall);
 wall([4.5, 4.2], [7.2, 4.2], T_INT, M.wall, M.wall, [DOOR(.16, .95, 'a', 'R')]);               // 방2문
 wall([7.2, 4.2], [8.7, 4.2], T_INT, M.bath, M.wall, [DOOR(.26, .94, 'a', 'L')]);               // 욕실문 (주방 쪽으로 열림)
@@ -493,7 +493,7 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
   const hx = Math.abs(dx) * fl + Math.abs(dz) * Wd / 2, hz = Math.abs(dz) * fl + Math.abs(dx) * Wd / 2;
   blockCollider(fx - hx, fz - hz, fx + hx, fz + hz);
 }
-addBed(2.7, 7.1, -Math.PI / 2);   // 방 1: 머리맡을 남쪽(평면도 아래쪽) 벽 가운데에 붙여 배치
+addBed(4.44 - .01 - .8, 7.1, -Math.PI / 2);   // 방 1: 머리맡을 남쪽(평면도 아래쪽) 벽에, 오른쪽 벽에 붙여 배치
 
 /* ───────────── 가구: 옷장 · 옷 행거 (방 2) — 로컬 기준 앞면이 +z, rot = ±π/2 로 벽에 붙임 ───────────── */
 function placed(cx, cz, rot, w, d) {   // 회전된 그룹 + 축 정렬 충돌 박스
