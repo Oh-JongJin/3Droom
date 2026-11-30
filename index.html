@@ -185,8 +185,8 @@ const texPlank = makeTex(1024, 1.44, (g, s) => {          // 실제 바닥: 밝�
   }
 });
 texPlank.rotation = Math.PI / 2;   // 판재 결이 평면도 기준 세로(위아래) 방향
-const texBathFloor = makeTex(256, 0.6, (g, s) => {       // 욕실 바닥: 회색 30cm 타일
-  g.fillStyle = '#9da3a9'; g.fillRect(0, 0, s, s); speckle(g, s, 3000, .07);
+const texBathFloor = makeTex(256, 0.4, (g, s) => {       // 욕실 바닥: 밝은 회색 20cm 타일
+  g.fillStyle = '#b4b9be'; g.fillRect(0, 0, s, s); speckle(g, s, 3000, .07);
   g.strokeStyle = '#dfe2e4'; g.lineWidth = 4;
   for (const p of [0, s / 2, s]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, s); g.moveTo(0, p); g.lineTo(s, p); g.stroke(); }
 });
@@ -357,9 +357,12 @@ function wall(p1, p2, t, matR, matL, ops = [], ext = [0, 0], decor = null) {
   if (decor) {  // 욕실 둥근 창
     for (const s of [-1, 1]) {
       const z = s * (t / 2 + .004);
-      const gl = new THREE.Mesh(new THREE.CircleGeometry(decor.r, 40), new THREE.MeshBasicMaterial({ color: 0xe6f3f7 }));
+      // 흰 타일로 마감된 둥근 개구부 안에 짙은 붉은색 틀의 네모 창
+      const gl = new THREE.Mesh(new THREE.CircleGeometry(decor.r, 40), std({ color: 0xd9dcde, roughness: .5 }));
       gl.position.set(decor.x, decor.y, z); if (s < 0) gl.rotation.y = Math.PI; grp.add(gl);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(decor.r, .035, 10, 40), M.white); ring.position.set(decor.x, decor.y, z); grp.add(ring);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(decor.r, .04, 10, 40), M.white); ring.position.set(decor.x, decor.y, z); grp.add(ring);
+      const q = decor.r * 1.18, fr = new THREE.Mesh(new THREE.BoxGeometry(q, q, .012), std({ color: 0x5a1f1f, roughness: .5 })); fr.position.set(decor.x, decor.y, z + s * .004); grp.add(fr);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(q - .07, q - .07, .016), new THREE.MeshBasicMaterial({ color: 0xcfd8dc })); pane.position.set(decor.x, decor.y, z + s * .004); grp.add(pane);
     }
     mapWalls.push([W(decor.x - decor.r), W(decor.x + decor.r), t, 'win']);
   }
@@ -375,7 +378,7 @@ wall([0, 0], [0, 6.52], T_EXT, M.ext, M.wall, [WIN(.61, 3.0, .5, 2.05), WIN(4.55
 wall([0, 6.52], [.62, 7.2], T_EXT, M.ext, M.wall);                                           // 세탁실 사선
 wall([.62, 7.2], [7.2, 7.2], T_EXT, M.ext, M.wall, [WIN(1.28, 2.78), WIN(4.48, 5.98)]);       // 방1·방2 아래
 wall([7.2, 7.2], [7.5, 7.2], T_EXT, M.ext, M.bath);
-wall([7.5, 7.2], [8.7, 6.0], T_EXT, M.ext, M.bath, [], [0, 0], { x: .85, y: 1.6, r: .24 });   // 욕실 사선(둥근 창)
+wall([7.5, 7.2], [8.7, 6.0], T_EXT, M.ext, M.bath, [], [0, 0], { x: .85, y: 1.65, r: .3 });   // 욕실 사선(둥근 창)
 wall([8.7, 6.0], [8.7, 4.2], T_EXT, M.ext, M.bath);
 wall([8.7, 4.2], [9.25, 4.2], T_EXT, M.ext, M.wall, [], [0, .1]);                             // 주방 확장부 아래(욕실보다 바깥으로 나온 부분)
 wall([9.25, 4.2], [9.25, 1.2], T_EXT, M.ext, M.wall, [WIN(1.15, 2.45, 1.0, 2.0)]);            // 주방 오른쪽 (발코니 확장)
@@ -409,13 +412,46 @@ for (const x of [7.47, 7.77]) { const b = cyl(.09, .012, x, .876, 1.58, M.inox);
 box(2.0, .7, .32, 7.1, 1.8, 1.46, M.cabinet);
 for (const x of [6.6, 7.1, 7.6]) box(.008, .68, .01, x, 1.8, 1.622, M.counter);
 blockCollider(6.1, 1.3, 8.1, 1.85);
-// 욕실 변기 · 세면대
-box(.2, .38, .4, 8.5, .62, 5.15, M.white);
-{ const bowl = cyl(.19, .4, 8.2, .2, 5.15, M.white); bowl.scale.x = 1.3; const seat = cyl(.2, .03, 8.2, .415, 5.15, M.white); seat.scale.x = 1.3; }
-cyl(.07, .78, 8.42, .39, 5.82, M.white);
-box(.36, .14, .46, 8.4, .8, 5.82, M.white);
-cyl(.012, .14, 8.52, .93, 5.82, M.inox, 8);
-blockCollider(7.95, 4.95, 8.6, 5.35); blockCollider(8.22, 5.6, 8.6, 6.04);
+// 욕실 (실제 사진 기준): 문에서 볼 때 오른쪽 벽에 세면대·거울장·유리 선반·수건걸이, 그 안쪽에 변기, 왼쪽 벽에 샤워기
+{
+  const chrome = std({ color: 0xd5d8db, roughness: .25, metalness: .6 }), wx = 7.26, ex = 8.6;      // 오른쪽(방 2 쪽) · 왼쪽(바깥) 벽 안쪽 면
+  const bar = (len, x, y, z, axis, r = .011, mat = chrome) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), mat); m.position.set(x, y, z);
+    if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; scene.add(m); return m; };
+  // 세면대 (받침대형)
+  const sz = 5.35;
+  { const p = new THREE.Mesh(new THREE.CylinderGeometry(.1, .075, .72, 16), M.white); p.position.set(wx + .2, .36, sz); scene.add(p);
+    const b = new THREE.Mesh(new RoundedBoxGeometry(.46, .17, .58, 5, .05), M.white); b.position.set(wx + .23, .78, sz); scene.add(b);
+    const bowl = new THREE.Mesh(new THREE.SphereGeometry(.17, 20, 12), std({ color: 0xe4e6e8, roughness: .2 })); bowl.scale.set(1, .12, 1.35); bowl.position.set(wx + .27, .862, sz); scene.add(bowl);
+    cyl(.012, .006, wx + .27, .866, sz, chrome, 10); }
+  bar(.1, wx + .09, .91, sz, 'y', .016); bar(.13, wx + .15, .95, sz, 'x', .012);                    // 수전
+  cyl(.03, .2, wx + .12, .965, sz + .2, std({ color: 0xe8d44a, roughness: .5 }), 12); cyl(.045, .07, wx + .1, .9, sz - .2, M.white, 14);
+  cyl(.028, .17, wx + .08, .95, sz + .1, std({ color: 0x7a5fc0, roughness: .5 }), 12);
+  blockCollider(wx, sz - .29, wx + .46, sz + .29);
+  // 거울 수납장 (짙은 틀 + 거울문 2짝)
+  box(.15, .62, .9, wx + .075, 1.62, sz, std({ color: 0x26272a, roughness: .5 }));
+  for (const k of [-1, 1]) box(.012, .59, .435, wx + .156, 1.62, sz + k * .222, std({ color: 0xe3e9ec, roughness: .12, metalness: .35 }));
+  // 짙은 유리 선반 + 소품
+  box(.12, .012, .62, wx + .06, 1.1, sz - .62, std({ color: 0x1c1e21, roughness: .15, transparent: true, opacity: .85 }));
+  box(.07, .11, .06, wx + .06, 1.16, sz - .45, std({ color: 0x3a7bd5, roughness: .6 })); cyl(.022, .13, wx + .06, 1.17, sz - .8, M.white, 10);
+  bar(.48, wx + .06, 1.38, 4.52, 'z', .012); for (const z of [4.3, 4.74]) bar(.06, wx + .03, 1.38, z, 'x', .008);   // 수건걸이
+  // 변기 (물탱크는 오른쪽 벽, 변좌는 사선 벽 쪽을 향함)
+  const tz = 6.35;
+  { const t = new THREE.Mesh(new RoundedBoxGeometry(.19, .37, .4, 4, .03), M.white); t.position.set(wx + .095, .61, tz); scene.add(t); box(.2, .025, .42, wx + .1, .805, tz, M.white);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.19, .14, .38, 20), M.white); base.scale.x = 1.35; base.position.set(wx + .44, .19, tz); scene.add(base);
+    const seat = new THREE.Mesh(new THREE.TorusGeometry(.15, .045, 10, 28), M.white); seat.rotation.x = Math.PI / 2; seat.scale.set(1.35, 1, .5); seat.position.set(wx + .44, .4, tz); scene.add(seat);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(.13, 20), std({ color: 0xcfd6da, roughness: .1 })); water.rotation.x = -Math.PI / 2; water.scale.x = 1.35; water.position.set(wx + .44, .385, tz); scene.add(water); }
+  blockCollider(wx, tz - .2, wx + .7, tz + .2);
+  box(.03, .1, .13, 7.62, .78, 7.06, chrome);                                                       // 휴지걸이 (안쪽 벽)
+  // 샤워기 (왼쪽 벽): 슬라이드 바 + 헤드 + 호스 + 수전 + 샤워볼
+  const shz = 5.0;
+  bar(1.05, ex - .05, 1.42, shz, 'y', .011); for (const y of [.92, 1.92]) bar(.05, ex - .025, y, shz, 'x', .009);
+  { const h = new THREE.Mesh(new THREE.CylinderGeometry(.05, .035, .03, 16), chrome); h.position.set(ex - .2, 1.93, shz); h.rotation.z = -.9; scene.add(h);
+    const a = bar(.2, ex - .12, 1.99, shz, 'x', .012); a.rotation.z = Math.PI / 2 - .5; }
+  bar(1.0, ex - .035, 1.38, shz + .05, 'y', .007, std({ color: 0xb8bcc0, roughness: .4, metalness: .5 }));
+  box(.07, .06, .2, ex - .045, .88, shz, chrome); bar(.1, ex - .1, .88, shz + .12, 'x', .009); bar(.13, ex - .1, .86, shz - .08, 'x', .011);
+  { const sp = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 10), std({ color: 0xb9bcc2, roughness: 1 })); sp.position.set(ex - .1, 1.6, shz - .07); scene.add(sp); }
+  { const d = new THREE.Mesh(new THREE.CircleGeometry(.05, 16), chrome); d.rotation.x = -Math.PI / 2; d.position.set(8.25, .004, 5.3); scene.add(d); }   // 바닥 배수구
+}
 // 세탁기
 box(.6, .85, .6, .45, .425, 5.95, M.washer);
 { const d = new THREE.Mesh(new THREE.CircleGeometry(.2, 32), M.black); d.position.set(.45, .42, 5.645); d.rotation.y = Math.PI; scene.add(d);
