@@ -78,6 +78,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* ───────────── 평면 데이터 (단위 m, x→오른쪽, z→아래쪽, 벽 중심선 기준) ───────────── */
 const H = 2.3;          // 천장 높이
@@ -395,6 +396,46 @@ box(.6, .85, .6, .45, .425, 5.95, M.washer);
 { const d = new THREE.Mesh(new THREE.CircleGeometry(.2, 32), M.black); d.position.set(.45, .42, 5.645); d.rotation.y = Math.PI; scene.add(d);
   const r = new THREE.Mesh(new THREE.TorusGeometry(.2, .02, 8, 32), M.inox); r.position.set(.45, .42, 5.645); scene.add(r); }
 blockCollider(.15, 5.65, .75, 6.25);
+
+/* ───────────── 가구: IKEA MALMKÖPING 말름셰핑 2인용 소파 (티블레뷔 그레이그린) ─────────────
+   제품 치수: 폭 180 · 높이(등쿠션 포함) 100 · 시트 높이 45 · 바닥 여유 4 cm. 깊이는 표기가 없어 약 98 cm로 가정 */
+function addSofa(cx, cz, rot = 0) {
+  const W = 1.8, D = .98, ARM = .2, IN = W - ARM * 2, zb = -D / 2;
+  const tex = makeTex(256, 1, (g, s) => {
+    g.fillStyle = '#727d5c'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 14000; i++) {
+      g.fillStyle = `rgba(${Math.random() < .5 ? '30,36,22' : '190,200,165'},${Math.random() * .1})`;
+      Math.random() < .5 ? g.fillRect(Math.random() * s, Math.random() * s, 5, 1) : g.fillRect(Math.random() * s, Math.random() * s, 1, 5);
+    }
+  });
+  tex.repeat.set(3, 3);
+  const fab = std({ map: tex, roughness: 1 });
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
+  const rb = (w, h, d, x, y, z, r = .05, rx = 0) => {
+    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), fab); m.position.set(x, y, z); m.rotation.x = rx; g.add(m);
+  };
+  for (const sx of [-1, 1]) {
+    rb(ARM, .60, D, sx * (W - ARM) / 2, .34, 0, .045);                    // 팔걸이
+    const x = sx * (IN / 4 + .003), cw = IN / 2 - .008;
+    rb(cw, .25, D - .08, x, .17, .0, .02);                                 // 하부(수납) 박스
+    rb(cw, .17, .86, x, .375, .07, .06);                                   // 좌방석
+    rb(cw - .02, .25, .22, x, .58, zb + .31, .1, -.3);                     // 허리 쿠션
+    rb(cw - .01, .52, .17, x, .755, zb + .14, .07, -.17);                  // 높은 등쿠션
+  }
+  rb(IN, .56, .14, 0, .32, zb + .07, .03);                                 // 등판 프레임
+  for (const x of [-.84, -.05, .05, .84]) for (const z of [-.4, .4]) {     // 다리
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(.024, .02, .04, 12), M.black); f.position.set(x, .02, z); g.add(f);
+  }
+  // 바닥 접지 그림자
+  const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
+  const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.6, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(W + .3, D + .3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = .004; g.add(sh);
+  const side = Math.abs(Math.sin(rot)) > .5, hw = (side ? D : W) / 2, hd = (side ? W : D) / 2;
+  blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
+}
+addSofa(2.1, .1 + .02 + .49, 0);   // 거실 위쪽(북쪽) 벽에 붙여 배치, 창을 왼쪽에 두고 방 쪽을 바라봄
 
 /* ───────────── 이동 / 충돌 ───────────── */
 const player = { x: 5.1, z: 1.75, yaw: Math.PI, pitch: 0 };
