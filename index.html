@@ -493,7 +493,7 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
   const hx = Math.abs(dx) * fl + Math.abs(dz) * Wd / 2, hz = Math.abs(dz) * fl + Math.abs(dx) * Wd / 2;
   blockCollider(fx - hx, fz - hz, fx + hx, fz + hz);
 }
-addBed(4.44 - .01 - .8, 7.1, -Math.PI / 2);   // 방 1: 머리맡을 남쪽(평면도 아래쪽) 벽에, 오른쪽 벽에 붙여 배치
+addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) 벽에, 옆면은 아래쪽 벽에 붙여 구석에 배치
 
 /* ───────────── 가구: 옷장 · 옷 행거 (방 2) — 로컬 기준 앞면이 +z, rot = ±π/2 로 벽에 붙임 ───────────── */
 function placed(cx, cz, rot, w, d) {   // 회전된 그룹 + 축 정렬 충돌 박스
