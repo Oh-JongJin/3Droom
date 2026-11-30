@@ -68,7 +68,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문 열기/닫기 · <kbd>V</kbd> 조감도 전환 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <button id="start">들어가기</button>
@@ -339,12 +339,13 @@ function wall(p1, p2, t, matR, matL, ops = [], ext = [0, 0], decor = null) {
       if (!o.steel) for (const [py, ph] of [[lh * .72, lh * .42], [lh * .25, lh * .36]]) {   // 문 패널 몰딩
         const pn = new THREE.Mesh(new THREE.BoxGeometry(lw - .22, ph, .05), M.door); pn.position.set(dir * lw / 2, py, 0); pivot.add(pn);
       }
+      const knobMat = M.brass.clone();
       for (const s of [-1, 1]) {
-        const kn = new THREE.Mesh(new THREE.SphereGeometry(.035, 16, 12), M.brass); kn.position.set(dir * (lw - .08), 1.0, s * .055); pivot.add(kn);
+        const kn = new THREE.Mesh(new THREE.SphereGeometry(.035, 16, 12), knobMat); kn.position.set(dir * (lw - .08), 1.0, s * .055); pivot.add(kn);
       }
       const openAngle = (o.swing === 'R' ? -1 : 1) * dir * Math.PI * .5;
       const c = W((o.a + o.b) / 2);
-      const door = { pivot, openAngle, open: !o.locked && !o.closed, t: o.locked || o.closed ? 0 : 1, locked: !!o.locked, x: c[0], z: c[1] };
+      const door = { pivot, openAngle, open: !o.locked && !o.closed, t: o.locked || o.closed ? 0 : 1, locked: !!o.locked, x: c[0], z: c[1], hl: [knobMat] };
       pivot.rotation.y = door.open ? openAngle : 0;
       doors.push(door);
       solid(o.a, o.b, door);
@@ -436,15 +437,18 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   const fab = std({ map: tex, roughness: 1 });
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
   const rb = (w, h, d, x, y, z, r = .05, rx = 0) => {
-    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), fab); m.position.set(x, y, z); m.rotation.x = rx; g.add(m);
+    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), fab); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); return m;
   };
+  const seatMat = fab.clone(), seatPos = [], cos = Math.cos(rot), sin = Math.sin(rot);
+  const toWorld = (lx, lz) => [cx + lx * cos + lz * sin, cz - lx * sin + lz * cos];
   for (const sx of [-1, 1]) rb(ARM, .60, D, sx * (W - ARM) / 2, .34, 0, .045);   // 팔걸이
   const feetX = [-(W / 2 - .06), W / 2 - .06];
   for (let i = 0; i < seats; i++) {
     const x = -IN / 2 + (i + .5) * IN / seats, cw = IN / seats - .008;
     if (i) feetX.push(x - IN / seats / 2 - .05, x - IN / seats / 2 + .05);
     rb(cw, .25, D - .08, x, .17, .0, .02);                                 // 하부(수납) 박스
-    rb(cw, .17, .86, x, .375, .07, .06);                                   // 좌방석
+    rb(cw, .17, .86, x, .375, .07, .06).material = seatMat;                // 좌방석 (앉을 수 있음)
+    seatPos.push({ at: toWorld(x, .08), out: toWorld(x, D / 2 + .32) });
     rb(cw - .02, .25, .22, x, .58, zb + .31, .1, -.3);                     // 허리 쿠션
     rb(cw - .01, .52, .17, x, .755, zb + .14, .07, -.17);                  // 높은 등쿠션
   }
@@ -460,6 +464,8 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   sh.rotation.x = -Math.PI / 2; sh.position.y = .004; g.add(sh);
   const side = Math.abs(Math.sin(rot)) > .5, hw = (side ? D : W) / 2, hd = (side ? W : D) / 2;
   blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
+  const fp = toWorld(0, D / 2 + .2);
+  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .3, hl: [seatMat], label: '소파' });
 }
 addSofa(2.25, .1 + .02 + .49, 0);   // 거실 위쪽(북쪽) 벽에 붙여 배치, 창을 왼쪽에 두고 방 쪽을 바라봄
 
@@ -511,14 +517,14 @@ function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫�
     m.position.set(-.4 + i * .1, 1.6 - len / 2, -.02); g.add(m);
   }
   for (const [x, c] of [[-.25, 0xd9d2c4], [.2, 0x8f9aa3]]) { box(.36, .16, .4, x, 1.81, -.03, std({ color: c, roughness: .9 }), g); box(.36, .2, .4, x, y0 + p + .1, -.03, std({ color: c, roughness: .9 }), g); }
-  const parts = [];
+  const parts = [], handleMat = M.inox.clone();
   for (const sx of [-1, 1]) {                                                            // 문짝 (바깥쪽 경첩)
     const pivot = new THREE.Group(); pivot.position.set(sx * w / 2, 0, d / 2 - .01); g.add(pivot);
     box(w / 2 - .006, h - .09, .02, -sx * w / 4, .08 + (h - .09) / 2, 0, front, pivot);
-    box(.014, .28, .025, -sx * (w / 2 - .045), 1.05, .022, M.inox, pivot);
+    box(.014, .28, .025, -sx * (w / 2 - .045), 1.05, .022, handleMat, pivot);
     parts.push({ pivot, angle: sx * 1.48 });
   }
-  doors.push({ parts, open: false, t: 0, locked: false, label: '옷장',
+  doors.push({ parts, open: false, t: 0, locked: false, label: '옷장', hl: [handleMat],
     x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
 }
 function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정 (E 로 열고 닫기)
@@ -557,11 +563,12 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     item(fw - .1, .12, sd - .2, fx, .525, sz, sx < 0 ? 0xf2efe6 : 0x86a98c);
   }
   // 문 4짝 (바깥쪽 경첩) — 냉장실 문 안쪽에는 도어 포켓
-  const parts = [];
+  const parts = [], handleMat = M.inox.clone();
   for (const sx of [-1, 1]) for (const [yb, dh, mat, upper] of [[.78, 1.07, up, true], [.05, .71, low, false]]) {
     const pivot = new THREE.Group(); pivot.position.set(sx * w / 2, 0, zf); g.add(pivot);
     const dw = w / 2 - .004, dx = -sx * w / 4;
     box(dw, dh, dt - .01, dx, yb + dh / 2, dt / 2, mat, pivot);
+    box(.016, upper ? .5 : .3, .028, -sx * (w / 2 - .035), upper ? 1.1 : .55, dt + .008, handleMat, pivot);   // 손잡이
     box(dw - .04, dh - .04, .006, dx, yb + dh / 2, .004, liner, pivot);       // 문 안쪽 내장
     for (const y of upper ? [.95, 1.25, 1.55] : [.2, .45]) {
       box(dw - .08, .07, .09, dx, y, -.05, glass, pivot);
@@ -569,7 +576,7 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     }
     parts.push({ pivot, angle: sx * 1.7 });
   }
-  doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고',
+  doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고', hl: [handleMat],
     x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
 }
 addFridge(9.15 - .01 - .459, 2.7, -Math.PI / 2);   // 주방 확장부(창 쪽 벽) 가운데쯤에 배치, 주방 쪽을 바라봄
@@ -597,7 +604,8 @@ addWardrobe(4.56 + .3, 5.6, Math.PI / 2); addWardrobe(4.56 + .3, 6.6, Math.PI / 
 addRack(7.14 - .235, 4.95, -Math.PI / 2, 7); addRack(7.14 - .235, 6.2, -Math.PI / 2, 91);
 
 /* ───────────── 이동 / 충돌 ───────────── */
-const player = { x: 5.1, z: 1.75, yaw: Math.PI, pitch: 0 };
+const player = { x: 5.1, z: 1.75, yaw: Math.PI, pitch: 0, eye: EYE, sit: null };
+const SIT_EYE = 1.17;   // 앉았을 때 눈높이 (시트 45 cm + 앉은 눈높이)
 const PR = 0.2;
 function collide(p) {
   for (let it = 0; it < 3; it++) for (const c of colliders) {
@@ -630,7 +638,7 @@ function setMode(m) {
   if (m === 'orbit' && document.pointerLockElement) document.exitPointerLock();
 }
 function teleport(x, z, yaw) {
-  player.x = x; player.z = z; if (yaw !== undefined) { player.yaw = yaw; player.pitch = 0; }
+  player.sit = null; player.x = x; player.z = z; if (yaw !== undefined) { player.yaw = yaw; player.pitch = 0; }
   collide(player); setMode('walk');
 }
 $('mode').onclick = () => setMode(mode === 'walk' ? 'orbit' : 'walk');
@@ -640,12 +648,30 @@ for (const r of ROOMS) {
 }
 $('start').onclick = () => { $('help').style.display = 'none'; if (matchMedia('(pointer:fine)').matches) canvas.requestPointerLock?.(); };
 
-function nearDoor() {
-  let best = null, bd = 1.4;
-  for (const d of doors) { if (d.locked) continue; const k = Math.hypot(d.x - player.x, d.z - player.z); if (k < bd) { bd = k; best = d; } }
+function nearDoor() {      // 지금 상호작용할 수 있는 대상 (문 · 옷장 · 냉장고 · 소파)
+  if (player.sit) return player.sit.obj;
+  let best = null, bd = Infinity;
+  for (const d of doors) { if (d.locked) continue; const k = Math.hypot(d.x - player.x, d.z - player.z); if (k < (d.range ?? 1.4) && k < bd) { bd = k; best = d; } }
   return best;
 }
-function toggleDoor() { const d = nearDoor(); if (d) { d.open = !d.open; if (!d.open) collide(player); } }
+function standUp() {
+  if (!player.sit) return;
+  const o = player.sit.seat.out; player.sit = null; player.x = o[0]; player.z = o[1]; collide(player);
+}
+function toggleDoor() {
+  const d = nearDoor(); if (!d) return;
+  if (d.seat) {
+    if (player.sit) return standUp();
+    let seat = d.seats[0];
+    for (const q of d.seats) if (Math.hypot(q.at[0] - player.x, q.at[1] - player.z) < Math.hypot(seat.at[0] - player.x, seat.at[1] - player.z)) seat = q;
+    player.sit = { obj: d, seat }; player.x = seat.at[0]; player.z = seat.at[1]; player.yaw = d.yaw; player.pitch = -.05;
+  } else { d.open = !d.open; if (!d.open) collide(player); }
+}
+const actionLabel = (d) => d.seat ? (player.sit ? '일어서기' : '소파에 앉기') : `${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
+const GREEN = new THREE.Color(0x16e05a); let hlPrev = null;
+function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석)를 초록색으로 강조
+  for (const m of d?.hl ?? []) { m.userData.base ??= m.emissive.clone(); m.emissive.copy(m.userData.base).lerp(GREEN, k); }
+}
 $('door').onclick = toggleDoor;
 
 addEventListener('keydown', (e) => {
@@ -737,6 +763,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
 
   for (const d of doors) {
+    if (d.seat) continue;
     const target = d.open ? 1 : 0;
     if (d.t !== target) { d.t += Math.sign(target - d.t) * Math.min(Math.abs(target - d.t), dt * 2.5); if (d.parts) for (const q of d.parts) q.pivot.rotation.y = q.angle * d.t; else d.pivot.rotation.y = d.openAngle * d.t; }
   }
@@ -751,22 +778,27 @@ function frame(now) {
     if (keys.has('ArrowRight')) player.yaw -= dt * 1.8;
     f -= stick.y; s += stick.x;
     const l = Math.hypot(f, s);
-    if (l > 0) {
+    if (l > 0 && player.sit) standUp();
+    else if (l > 0) {
       const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3.2 : 1.7) * dt / Math.max(1, l);
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
       player.x += (-sin * f + cos * s) * sp; player.z += (-cos * f - sin * s) * sp;
       collide(player);
     }
-    walkCam.position.set(player.x, EYE, player.z);
+    player.eye += ((player.sit ? SIT_EYE : EYE) - player.eye) * Math.min(1, dt * 8);
+    walkCam.position.set(player.x, player.eye, player.z);
     walkCam.rotation.set(player.pitch, player.yaw, 0);
 
     const d = nearDoor(), touch = matchMedia('(pointer:coarse)').matches;
     $('door').style.display = d && touch ? 'block' : 'none';
     $('hint').style.opacity = d && !touch ? 1 : 0;
-    if (d) $('hint').innerHTML = `<b>E</b> · ${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
+    if (d) { $('hint').innerHTML = `<b>E</b> · ${actionLabel(d)}`; if (touch) $('door').textContent = actionLabel(d); }
+    if (d !== hlPrev) { setHL(hlPrev, 0); hlPrev = d; }
+    setHL(d, .6 + .4 * Math.sin(now / 160));
     renderer.render(scene, walkCam);
   } else {
     $('door').style.display = 'none'; $('hint').style.opacity = 0;
+    if (hlPrev) { setHL(hlPrev, 0); hlPrev = null; }
     orbit.update(); renderer.render(scene, orbitCam);
   }
 
