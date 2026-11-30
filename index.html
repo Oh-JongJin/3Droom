@@ -464,8 +464,8 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   sh.rotation.x = -Math.PI / 2; sh.position.y = .004; g.add(sh);
   const side = Math.abs(Math.sin(rot)) > .5, hw = (side ? D : W) / 2, hd = (side ? W : D) / 2;
   blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
-  const fp = toWorld(0, D / 2 + .2);
-  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .3, label: '소파' });
+  const fp = toWorld(0, 0);
+  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .6, label: '소파' });
 }
 addSofa(2.85, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창가 책상 자리를 비우고 현관 쪽으로 옮겨 배치
 
@@ -566,7 +566,7 @@ function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫�
     parts.push({ pivot, angle: sx * 1.48 });
   }
   doors.push({ parts, open: false, t: 0, locked: false, label: '옷장', hl: [handleMat],
-    x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
+    x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
 }
 function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정 (E 로 열고 닫기)
   const w = .914, h = 1.86, d = .918, dt = .09, p = .03, g = placed(cx, cz, rot, w, d);
@@ -618,7 +618,7 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     parts.push({ pivot, angle: sx * 1.7 });
   }
   doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고', hl: [handleMat],
-    x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
+    x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
 }
 addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장부: 욕실 쪽 벽에서 30 cm 띄워 배치, 주방 쪽을 바라봄
 { // 냉장고와 욕실 쪽 벽 사이 30 cm 틈새 선반 (폭 26 × 깊이 45 × 높이 150 cm)
@@ -722,8 +722,15 @@ $('start').onclick = () => { $('help').style.display = 'none'; if (matchMedia('(
 
 function nearDoor() {      // 지금 상호작용할 수 있는 대상 (문 · 옷장 · 냉장고 · 소파)
   if (player.sit) return player.sit.obj;
-  let best = null, bd = Infinity;
-  for (const d of doors) { if (d.locked) continue; const k = Math.hypot(d.x - player.x, d.z - player.z); if (k < (d.range ?? 1.4) && k < bd) { bd = k; best = d; } }
+  // 범위 안에 있는 것 중 '바라보고 있는' 대상을 고른다 (가까이 붙어 있는 냉장고·욕실 문 등을 시선으로 구분)
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  let best = null, bs = -Infinity;
+  for (const d of doors) {
+    if (d.locked) continue;
+    const k = Math.hypot(d.x - player.x, d.z - player.z); if (k >= (d.range ?? 1.4)) continue;
+    const dot = k < .3 ? 1 : ((d.x - player.x) * fx + (d.z - player.z) * fz) / k; if (dot < .4) continue;
+    const score = dot - k * .15; if (score > bs) { bs = score; best = d; }
+  }
   return best;
 }
 function standUp() {
