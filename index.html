@@ -465,6 +465,46 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
 }
 addBed(2.7, 7.1, -Math.PI / 2);   // 방 1: 머리맡을 남쪽(평면도 아래쪽) 벽 가운데에 붙여 배치
 
+/* ───────────── 가구: 옷장 · 옷 행거 (방 2) — 로컬 기준 앞면이 +z, rot = ±π/2 로 벽에 붙임 ───────────── */
+function placed(cx, cz, rot, w, d) {   // 회전된 그룹 + 축 정렬 충돌 박스
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
+  const side = Math.abs(Math.sin(rot)) > .5, hw = (side ? d : w) / 2, hd = (side ? w : d) / 2;
+  blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
+  return g;
+}
+function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫이
+  const w = 1.0, d = .6, h = 2.0, g = placed(cx, cz, rot, w, d);
+  const body = std({ color: 0xf1efe9, roughness: .6 }), front = std({ color: 0xfaf9f5, roughness: .45 });
+  box(w, .07, d - .04, 0, .035, -.02, std({ color: 0xd8d5cd }), g);
+  box(w, h - .07, d - .02, 0, .07 + (h - .07) / 2, -.01, body, g);
+  for (const sx of [-1, 1]) {
+    box(w / 2 - .006, h - .09, .02, sx * w / 4, .08 + (h - .09) / 2, d / 2 - .01, front, g);
+    box(.014, .28, .025, sx * .045, 1.05, d / 2 + .012, M.inox, g);
+  }
+}
+function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
+  const w = 1.2, d = .45, h = 1.7, g = placed(cx, cz, rot, w, d);
+  const bar = (len, x, y, z, axis) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, len, 10), M.black); m.position.set(x, y, z);
+    if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; g.add(m);
+  };
+  for (const sx of [-1, 1]) { bar(h, sx * (w / 2 - .02), h / 2, 0, 'y'); bar(d, sx * (w / 2 - .02), .03, 0, 'z'); }
+  bar(w - .04, 0, h - .02, 0, 'x'); bar(w - .04, 0, .16, -.15, 'x'); bar(w - .04, 0, .16, .15, 'x');
+  box(w - .06, .012, .34, 0, .175, 0, std({ color: 0x2a2c30, roughness: .7 }), g);         // 하단 선반
+  let r = seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const cols = [0x2f3640, 0xe8e4da, 0x8a9aa8, 0xb9a58c, 0x4a5a6a, 0xd7cfc2, 0x6b7a63, 0x9b6f5a, 0x1f2328, 0xc3c8cc];
+  for (let x = -w / 2 + .1; x < w / 2 - .08; x += .075 + rnd() * .03) {                      // 걸린 옷
+    const len = .62 + rnd() * .5, t = .035 + rnd() * .03, dd = .36 + rnd() * .08;
+    const m = new THREE.Mesh(new RoundedBoxGeometry(t, len, dd, 3, .015), std({ color: cols[Math.floor(rnd() * cols.length)], roughness: 1 }));
+    m.position.set(x, h - .11 - len / 2, 0); g.add(m);
+    box(.006, .09, .006, x, h - .065, 0, M.inox, g);
+  }
+  for (const x of [-.32, .05, .36]) box(.3, .11 + (x + .4) * .05, .26, x, .24 + (x + .4) * .025, 0, std({ color: x > 0 ? 0xd9d2c4 : 0x8f9aa3, roughness: .9 }), g);  // 수납 박스
+}
+// 방 2: 문 들어가서 오른쪽(서쪽) 벽에 옷장 2개, 맞은편(욕실 쪽) 벽에 행거 2개
+addWardrobe(4.56 + .3, 5.6, Math.PI / 2); addWardrobe(4.56 + .3, 6.6, Math.PI / 2);
+addRack(7.14 - .235, 4.95, -Math.PI / 2, 7); addRack(7.14 - .235, 6.2, -Math.PI / 2, 91);
+
 /* ───────────── 이동 / 충돌 ───────────── */
 const player = { x: 5.1, z: 1.75, yaw: Math.PI, pitch: 0 };
 const PR = 0.2;
