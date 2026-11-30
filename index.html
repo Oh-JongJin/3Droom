@@ -498,15 +498,56 @@ function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫�
   doors.push({ parts, open: false, t: 0, locked: false, label: '옷장',
     x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
 }
-function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정
-  const w = .914, h = 1.86, d = .918, dt = .09, g = placed(cx, cz, rot, w, d);
+function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정 (E 로 열고 닫기)
+  const w = .914, h = 1.86, d = .918, dt = .09, p = .03, g = placed(cx, cz, rot, w, d);
+  const cd = d - dt, zc = -dt / 2, zf = d / 2 - dt, y0 = .03, mid = .765;      // 본체 깊이 · 중심 · 앞면, 냉장/냉동 경계
   const body = std({ color: 0x55585b, roughness: .5, metalness: .4 });
+  const liner = std({ color: 0xffffff, roughness: .6, emissive: 0x4a4d50 });   // 내부(조명 켜진 느낌)
+  const glass = std({ color: 0xcfe8ee, roughness: .1, transparent: true, opacity: .35, emissive: 0x30383a });
   const up = std({ color: 0xddd6c9, roughness: .3 }), low = std({ color: 0xc9c2b5, roughness: .3 });
-  box(w, h - .03, d - dt, 0, .03 + (h - .03) / 2, -dt / 2, body, g);
+  const col = (c) => std({ color: c, roughness: .6, emissive: new THREE.Color(c).multiplyScalar(.18) });
+  const panel = (bw, bh, bd, x, y, z, innerFace) => {                          // 바깥은 본체색, 안쪽 한 면만 흰색
+    const mats = Array(6).fill(body); mats[innerFace] = liner;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mats); m.position.set(x, y, z); g.add(m);
+  };
+  panel(w, h - y0, p, 0, y0 + (h - y0) / 2, -d / 2 + p / 2, 4);                // 뒤판
+  panel(p, h - y0, cd, -(w - p) / 2, y0 + (h - y0) / 2, zc, 0); panel(p, h - y0, cd, (w - p) / 2, y0 + (h - y0) / 2, zc, 1);
+  panel(w, p, cd, 0, h - p / 2, zc, 3); panel(w, p, cd, 0, y0 + p / 2, zc, 2);
+  box(w - p * 2, .04, cd - p, 0, mid, zc + p / 2, liner, g);                   // 냉장/냉동 칸막이
+  box(.03, mid - y0 - p, cd - p - .02, 0, (y0 + p + mid) / 2, zc + p / 2, liner, g);   // 냉동실 좌우 칸막이
+  const iw = w - p * 2, sd = cd - p - .11, sz = -d / 2 + p + sd / 2;           // 선반 폭 · 깊이 · 중심
+  // 냉장실: 유리 선반 3단 + 야채칸 2개 + 식품
+  for (const y of [1.08, 1.33, 1.58]) box(iw - .01, .008, sd, 0, y, sz, glass, g);
+  for (const sx of [-1, 1]) box(iw / 2 - .02, .2, sd - .04, sx * iw / 4, mid + .13, sz, glass, g);
+  const cyl2 = (r, hh, x, y, z, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, hh, 14), col(c)); m.position.set(x, y + hh / 2, z); g.add(m); };
+  const item = (bw, bh, bd, x, y, z, c) => box(bw, bh, bd, x, y + bh / 2, z, col(c), g);
+  item(.24, .09, .2, -.24, 1.084, sz, 0xe8e2d4); item(.2, .07, .16, .05, 1.084, sz - .05, 0x7fa37a); item(.16, .12, .16, .28, 1.084, sz, 0xd9774a);
+  cyl2(.06, .13, -.3, 1.334, sz - .05, 0xb9bcc0); item(.26, .06, .2, 0, 1.334, sz, 0xf0d68a); item(.12, .1, .12, .3, 1.334, sz + .05, 0x9bb7d4);
+  for (const [x, c] of [[-.32, 0x3f7a4a], [-.22, 0x3f7a4a], [-.12, 0xd8dde0]]) cyl2(.035, .2, x, 1.584, sz - .1, c);
+  item(.09, .2, .09, .1, 1.584, sz - .1, 0xf4f4f0); item(.09, .2, .09, .21, 1.584, sz - .1, 0x5b87c4); item(.14, .08, .14, .33, 1.584, sz, 0xc9a24a);
+  // 냉동실: 좌우 2단 선반 + 냉동식품
   for (const sx of [-1, 1]) {
-    box(w / 2 - .004, 1.07, dt - .01, sx * w / 4, .78 + 1.07 / 2, d / 2 - dt / 2, up, g);     // 냉장실 문
-    box(w / 2 - .004, .71, dt - .01, sx * w / 4, .05 + .71 / 2, d / 2 - dt / 2, low, g);      // 냉동실 문
+    const fw = iw / 2 - .025, fx = sx * (iw / 4 + .0075);
+    for (const y of [.3, .52]) box(fw, .01, sd, fx, y, sz, liner, g);
+    item(fw - .06, .16, sd - .08, fx, y0 + p, sz, sx < 0 ? 0xcfe0ee : 0xe9e4da);
+    item(fw - .12, .1, sd - .14, fx, .305, sz, sx < 0 ? 0x6f93c2 : 0xb85c4a);
+    item(fw - .1, .12, sd - .2, fx, .525, sz, sx < 0 ? 0xf2efe6 : 0x86a98c);
   }
+  // 문 4짝 (바깥쪽 경첩) — 냉장실 문 안쪽에는 도어 포켓
+  const parts = [];
+  for (const sx of [-1, 1]) for (const [yb, dh, mat, upper] of [[.78, 1.07, up, true], [.05, .71, low, false]]) {
+    const pivot = new THREE.Group(); pivot.position.set(sx * w / 2, 0, zf); g.add(pivot);
+    const dw = w / 2 - .004, dx = -sx * w / 4;
+    box(dw, dh, dt - .01, dx, yb + dh / 2, dt / 2, mat, pivot);
+    box(dw - .04, dh - .04, .006, dx, yb + dh / 2, .004, liner, pivot);       // 문 안쪽 내장
+    for (const y of upper ? [.95, 1.25, 1.55] : [.2, .45]) {
+      box(dw - .08, .07, .09, dx, y, -.05, glass, pivot);
+      if (upper) for (const k of [-1, 0, 1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .17, 12), col([0xf4f4f0, 0xc94f3d, 0xe3b23c][(k + 1 + (sx > 0)) % 3])); m.position.set(dx + k * .1, y + .07, -.05); pivot.add(m); }
+    }
+    parts.push({ pivot, angle: sx * 1.7 });
+  }
+  doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고',
+    x: cx + Math.sin(rot) * (d / 2 + .35), z: cz + Math.cos(rot) * (d / 2 + .35) });
 }
 addFridge(9.15 - .01 - .459, 2.7, -Math.PI / 2);   // 주방 확장부(창 쪽 벽) 가운데쯤에 배치, 주방 쪽을 바라봄
 function addRack(cx, cz, rot, seed) {    // 대형 옷 행거 120 × 45 × 170 cm
