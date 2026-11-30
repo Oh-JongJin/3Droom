@@ -588,9 +588,16 @@ addSofa(2.85, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창가
   { const c = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .34, 12), dgray); c.position.y = .27; ch.add(c); }
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, sp = box(.3, .025, .04, Math.cos(a) * .15, .09, Math.sin(a) * .15, dgray, ch); sp.rotation.y = -a;
     const w = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), M.black); w.position.set(Math.cos(a) * .3, .03, Math.sin(a) * .3); ch.add(w); }
-  // 플로어 스탠드 (선반과 책장 사이)
-  cyl(.12, .02, 1.42, .01, .3, dgray); cyl(.009, 1.42, 1.42, .73, .3, std({ color: 0x9a7b55, roughness: .5 }), 8);
-  { const sh = new THREE.Mesh(new THREE.CylinderGeometry(.12, .19, .26, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff1d6, emissiveIntensity: .75, side: THREE.DoubleSide, roughness: 1 })); sh.position.set(1.42, 1.5, .3); scene.add(sh); }
+  // 플로어 스탠드: IKEA RÖDFLIK 뢰드플리크 독서등 (그레이그린) — 높이 140 · 받침 지름 25 · 갓 지름 16 cm, 선반과 책장 사이
+  { const lx = 1.42, lz = .3, R = .12, gg = std({ color: 0x6f7f76, roughness: .35, metalness: .2 }), brass = std({ color: 0xc9a24a, roughness: .3, metalness: .7 });
+    cyl(.125, .018, lx, .009, lz, gg, 32); cyl(.011, 1.26, lx, .018 + .63, lz, gg, 12);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(R, .011, 10, 20, Math.PI / 2), gg); arc.rotation.y = Math.PI / 2; arc.position.set(lx, 1.278, lz + R); scene.add(arc);   // 위에서 책상 쪽으로 휘는 목
+    const head = new THREE.Group(); head.position.set(lx, 1.278 + R, lz + R + .03); head.rotation.x = -.5; scene.add(head);
+    const j = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .06, 12), brass); j.rotation.x = Math.PI / 2 + .5; j.position.z = -.02; head.add(j);              // 황동 관절
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(.022, .03, .05, 16), gg); neck.position.y = -.03; head.add(neck);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(.08, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6f7f76, roughness: .35, metalness: .2, side: THREE.DoubleSide }));
+    dome.scale.y = 1.35; dome.position.y = -.155; head.add(dome);                                                                                                    // 종 모양 갓
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(.074, 24), new THREE.MeshBasicMaterial({ color: 0xfff3d6 })); glow.rotation.x = Math.PI / 2; glow.position.y = -.153; head.add(glow); }
   // 4단 철제 선반 (폭 110 × 깊이 35 × 높이 150 cm) — 의자에 앉았을 때 왼쪽(위쪽 벽)
   const sx0 = .14, sw = 1.1, sd = .35, szc = .11 + sd / 2, sxc = sx0 + sw / 2, tiers = [.08, .52, .96, 1.4];
   for (const x of [sx0 + .015, sx0 + sw - .015]) for (const z of [szc - sd / 2 + .015, szc + sd / 2 - .015]) cyl(.013, 1.5, x, .75, z, steel, 10);
