@@ -1021,7 +1021,7 @@ function addWardrobe(cx, cz, rot, seed = 0) {   // IKEA KLEPPSTAD 클렙스타�
   // ── 옷장 위 (천장까지 54 cm): 한쪽은 짐을 담은 바구니, 다른 쪽은 눕혀 쌓은 캐리어 2개
   if (!seed) {
     // 반투명 흰색 플라스틱 바구니 (안의 짐이 비쳐 보임)
-    const weave = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .25, transparent: true, opacity: .45, depthWrite: false, side: THREE.DoubleSide }), rimM = std({ color: 0xf7f7f5, roughness: .35, transparent: true, opacity: .85 });
+    const weave = new THREE.MeshStandardMaterial({ color: 0xf6f6f3, roughness: .6, transparent: true, opacity: .8, side: THREE.DoubleSide }), rimM = std({ color: 0xf7f7f5, roughness: .45 });
     const basket = (x, bw, bh, bd, stuff) => { const m = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bd, 3, .02), weave); m.position.set(x, h + bh / 2, -.02); g.add(m);
       bx(bw + .012, .022, bd + .012, x, h + bh - .008, -.02, rimM); for (const sz of [-1, 1]) { const hd = new THREE.Mesh(new THREE.TorusGeometry(.04, .007, 6, 14, Math.PI), rimM); hd.position.set(x, h + bh - .01, -.02 + sz * (bd / 2 + .004)); g.add(hd); }
       for (const yy of [.33, .66]) bx(bw + .004, .006, bd + .004, x, h + bh * yy, -.02, rimM);   // 옆면 보강 띠
