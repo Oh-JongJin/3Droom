@@ -872,6 +872,19 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   }
   cyl(.06, .12, tx, .81, tz, std({ color: 0xdfe8ea, roughness: .15, transparent: true, opacity: .6 }), 16);   // 유리 화병
 }
+{ // 식탁 옆 플로어 스탠드: IKEA TÅGARP 토가르프 상향등 (블랙/화이트) — 높이 180 · 받침 지름 21 · 갓 지름 24 cm, 방2 문과 식탁 사이 벽 앞
+  const lx = 5.8, lz = 4.0, bk = std({ color: 0x1b1c1e, roughness: .45, metalness: .3 });
+  cyl(.105, .03, lx, .015, lz, bk, 32); cyl(.03, .05, lx, .055, lz, bk, 16); cyl(.011, 1.6, lx, .08 + .8, lz, bk, 12);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(.12, .04, .12, 36, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0xfff1d8, emissiveIntensity: .55, side: THREE.DoubleSide }));
+  shade.position.set(lx, 1.74, lz); scene.add(shade);                                                             // 위로 벌어진 흰색 그릇 모양 갓
+  cyl(.04, .012, lx, 1.684, lz, std({ color: 0xf2f0ea, roughness: .6 }), 20);
+  const bulb = new THREE.Mesh(new THREE.CircleGeometry(.105, 28), new THREE.MeshBasicMaterial({ color: 0xfff6e2 })); bulb.rotation.x = -Math.PI / 2; bulb.position.set(lx, 1.785, lz); scene.add(bulb);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,244,214,.75)'); gr.addColorStop(.4, 'rgba(255,240,205,.3)'); gr.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(.85, 32), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  pool.rotation.x = Math.PI / 2; pool.position.set(lx, H - .006, lz - .25); walkOnly.add(pool);                    // 천장에 비친 빛
+  blockCollider(lx - .1, lz - .1, lx + .1, lz + .1);
+}
 { // 냉장고 왼쪽(창 아래) 주방 수납 선반 (폭 115 × 깊이 40 × 높이 90 cm) + 전자레인지 · 밥솥
   const wh = std({ color: 0xf4f3ef, roughness: .5 }), x = 9.15 - .01 - .2, z0 = 1.7, w = 1.15, d = .4, zc = z0 + w / 2, h = .9;
   for (const z of [z0 + .01, z0 + w - .01]) box(d, h, .02, x, h / 2, z, wh);
