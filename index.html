@@ -855,8 +855,15 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   const bin = (r, c, col) => { box(D - .03, cell - .03, cell - .015, x, cy(r) + (cell - .03) / 2, cz(c), std({ color: col, roughness: 1 })); for (const sx of [-1, 1]) box(.004, .02, .09, x + sx * (D / 2 - .013), cy(r) + cell - .09, cz(c), std({ color: 0x6e5a44, roughness: .8 })); };   // 수납 상자(양쪽 손잡이)
   bin(0, 0, 0xb8a58a); bin(0, 1, 0xb8a58a); books(1, 0, 0); bin(1, 1, 0x8f9aa3); books(2, 1, 4); books(3, 0, 7);
   box(.2, .03, .26, x, cy(2) + .015, cz(0), std({ color: 0xd8c7a0, roughness: .6 })); box(.2, .03, .25, x, cy(2) + .045, cz(0), std({ color: 0x3a4a5a, roughness: .7 })); cyl(.05, .12, x, cy(2) + .12, cz(0), std({ color: 0xe8e2d4, roughness: .5 }), 18);   // 눕힌 책 + 도자기
-  { const fr = box(.02, .2, .15, x, cy(3) + .1, cz(1) - .05, std({ color: 0x2a2520, roughness: .5 })); fr.rotation.y = .3; box(.021, .16, .11, x, cy(3) + .1, cz(1) - .05, std({ color: 0xe9e2d2, roughness: .8 })).rotation.y = .3; cyl(.03, .09, x, cy(3) + .045, cz(1) + .1, std({ color: 0xc98a6a, roughness: .7 }), 14); }   // 액자 · 캔들
-  box(.22, .02, .3, x, Hh + .01, zc - .15, std({ color: 0x8a6a48, roughness: .5 })); cyl(.012, .012, x - .04, Hh + .026, zc - .2, M.inox, 10); box(.07, .008, .03, x + .04, Hh + .024, zc - .12, std({ color: 0x1d1f23 }));   // 위: 열쇠 트레이
+  cyl(.03, .09, x + .08, cy(3) + .045, cz(1) + .11, std({ color: 0xc98a6a, roughness: .7 }), 14);   // 캔들
+  // 사진 액자 3개 (거실 쪽 = -x 를 바라봄): 위에 세로·가로 액자, 맨 위 칸에 정사각 액자
+  const loader = new THREE.TextureLoader(), frameM = std({ color: 0x2a2520, roughness: .5 }), matM = std({ color: 0xf6f3ec, roughness: .9 });
+  const photo = (src, w, hh, px, y, z, yaw = 0) => { const g = new THREE.Group(); g.position.set(px, y, z); g.rotation.order = 'YXZ'; g.rotation.set(0, yaw, -.13); scene.add(g);
+    box(.014, hh + .05, w + .05, 0, (hh + .05) / 2, 0, frameM, g); box(.002, hh + .026, w + .026, -.0075, (hh + .05) / 2, 0, matM, g);
+    const t = loader.load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: t })); pm.rotation.y = -Math.PI / 2; pm.position.set(-.009, (hh + .05) / 2, 0); g.add(pm);
+    const leg = box(.1, .004, .03, .05, .05, 0, frameM, g); leg.rotation.z = -.9; };
+  photo('assets/photo2.jpg', .15, .225, x - .02, Hh, zc - .26, .12); photo('assets/photo3.jpg', .255, .17, x - .04, Hh, zc - .01, -.08); photo('assets/photo1.jpg', .19, .19, x - .08, cy(3), cz(1) - .04, .1);
   cyl(.07, .14, x, Hh + .07, zc + .2, std({ color: 0xf0ede6, roughness: .6 }), 20); for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), std({ color: i % 2 ? 0x4f7a3f : 0x3f6a35, roughness: .8 })); l.scale.set(.02, .006, .06); l.rotation.set(-.7 - (i % 3) * .25, i * .7, 0); l.position.set(x + Math.sin(i * .7) * .03, Hh + .2 + (i % 3) * .03, zc + .2 + Math.cos(i * .7) * .03); scene.add(l); }   // 화분
   blockCollider(x - D / 2, z0, x + D / 2, z0 + W);
 }
