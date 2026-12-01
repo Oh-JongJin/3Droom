@@ -853,18 +853,82 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   const cols = [0xe8e4da, 0x8a2f2f, 0x2f3640, 0xd7cfc2, 0x4a5a6a, 0xb9a58c, 0x2f6a4a, 0xf4f4f0, 0xc9a24a, 0x3a4a7a];
   const books = (r, c, n0) => { let z = cz(c) - cell / 2 + .012; for (let i = 0; z < cz(c) + cell / 2 - .05; i++) { const t = .02 + ((i + n0) * 7 % 4) * .007, hh = .2 + ((i + n0) * 5 % 5) * .02; box(.19 + ((i + n0) % 3) * .02, hh, t, x, cy(r) + hh / 2, z + t / 2, std({ color: cols[(i + n0) % 10], roughness: .8 })); z += t + .002; } };
   const bin = (r, c, col) => { box(D - .03, cell - .03, cell - .015, x, cy(r) + (cell - .03) / 2, cz(c), std({ color: col, roughness: 1 })); for (const sx of [-1, 1]) box(.004, .02, .09, x + sx * (D / 2 - .013), cy(r) + cell - .09, cz(c), std({ color: 0x6e5a44, roughness: .8 })); };   // 수납 상자(양쪽 손잡이)
-  bin(0, 0, 0xb8a58a); bin(0, 1, 0xb8a58a); books(1, 0, 0); bin(1, 1, 0x8f9aa3); books(2, 1, 4); books(3, 0, 7);
-  box(.2, .03, .26, x, cy(2) + .015, cz(0), std({ color: 0xd8c7a0, roughness: .6 })); box(.2, .03, .25, x, cy(2) + .045, cz(0), std({ color: 0x3a4a5a, roughness: .7 })); cyl(.05, .12, x, cy(2) + .12, cz(0), std({ color: 0xe8e2d4, roughness: .5 }), 18);   // 눕힌 책 + 도자기
+  bin(0, 0, 0xb8a58a); bin(0, 1, 0xb8a58a); books(1, 0, 0); bin(1, 1, 0x8f9aa3); books(2, 1, 4);
+  cyl(.045, .1, x + .09, cy(2) + .05, cz(0) + .11, std({ color: 0xe8e2d4, roughness: .5 }), 18);   // 도자기
   cyl(.03, .09, x + .08, cy(3) + .045, cz(1) + .11, std({ color: 0xc98a6a, roughness: .7 }), 14);   // 캔들
-  // 사진 액자 3개 (거실 쪽 = -x 를 바라봄): 위에 세로·가로 액자, 맨 위 칸에 정사각 액자
+  // 사진 액자 3개 (거실 쪽 = -x 를 바라봄): 모두 선반 칸 안 — 맨 위 칸 왼쪽에 가로, 오른쪽에 정사각, 그 아래 왼쪽 칸에 세로 액자
   const loader = new THREE.TextureLoader(), frameM = std({ color: 0x2a2520, roughness: .5 }), matM = std({ color: 0xf6f3ec, roughness: .9 });
   const photo = (src, w, hh, px, y, z, yaw = 0) => { const g = new THREE.Group(); g.position.set(px, y, z); g.rotation.order = 'YXZ'; g.rotation.set(0, yaw, -.13); scene.add(g);
     box(.014, hh + .05, w + .05, 0, (hh + .05) / 2, 0, frameM, g); box(.002, hh + .026, w + .026, -.0075, (hh + .05) / 2, 0, matM, g);
     const t = loader.load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: t })); pm.rotation.y = -Math.PI / 2; pm.position.set(-.009, (hh + .05) / 2, 0); g.add(pm);
     const leg = box(.1, .004, .03, .05, .05, 0, frameM, g); leg.rotation.z = -.9; };
-  photo('assets/photo2.jpg', .15, .225, x - .02, Hh, zc - .26, .12); photo('assets/photo3.jpg', .255, .17, x - .04, Hh, zc - .01, -.08); photo('assets/photo1.jpg', .19, .19, x - .08, cy(3), cz(1) - .04, .1);
-  cyl(.07, .14, x, Hh + .07, zc + .2, std({ color: 0xf0ede6, roughness: .6 }), 20); for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), std({ color: i % 2 ? 0x4f7a3f : 0x3f6a35, roughness: .8 })); l.scale.set(.02, .006, .06); l.rotation.set(-.7 - (i % 3) * .25, i * .7, 0); l.position.set(x + Math.sin(i * .7) * .03, Hh + .2 + (i % 3) * .03, zc + .2 + Math.cos(i * .7) * .03); scene.add(l); }   // 화분
+  photo('assets/photo3.jpg', .255, .17, x - .08, cy(3), cz(0), -.06); photo('assets/photo1.jpg', .19, .19, x - .08, cy(3), cz(1) - .04, .1); photo('assets/photo2.jpg', .15, .225, x - .08, cy(2), cz(0) - .04, .1);
+  // ── 선반 위 (사진 참고): 세로 골 무늬 흰 화분 + 꼬인 줄기 식물 + 작은 피규어들. 거실 쪽에서 볼 때 왼쪽(u=0) → 오른쪽(u=W)
+  // 피규어는 캐릭터를 그대로 본뜨지 않고 색 · 크기 · 놓인 자리만 맞춘 단순한 모양
+  const m_ = (c, r = .55, extra) => std({ color: c, roughness: r, ...extra });
+  const put = (geo, mat, u, v, y, sc = [1, 1, 1], rot = [0, 0, 0]) => { const q = new THREE.Mesh(geo, mat); q.position.set(x + v, Hh + y, z0 + u); q.scale.set(...sc); q.rotation.set(...rot); scene.add(q); return q; };
+  const SP = new THREE.SphereGeometry(1, 16, 12), BX = new THREE.BoxGeometry(1, 1, 1), CY = new THREE.CylinderGeometry(1, 1, 1, 20);
+  const sp = (r, u, v, y, c, sc = [1, 1, 1], rg) => put(SP, m_(c, rg), u, v, y, [r * sc[0], r * sc[1], r * sc[2]]);
+  const bxx = (a, b, c2, u, v, y, c, rot) => put(BX, m_(c), u, v, y, [a, b, c2], rot);      // (x깊이, 높이, z폭)
+  const cy_ = (r, hh, u, v, y, c, rot, rg) => put(CY, m_(c, rg), u, v, y, [r, hh, r], rot);
+  { // 화분: 세로 골(플루트) 원통 + 받침 + 흙
+    const pu = .385, pv = .03, pr = .075, ph = .145, geo = new THREE.CylinderGeometry(pr, pr * .97, ph, 144, 1, true), pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getZ(i), pos.getX(i)), k = 1 + .028 * Math.cos(a * 40); pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k); } geo.computeVertexNormals();
+    const potM = new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: .75, side: THREE.DoubleSide });
+    put(geo, potM, pu, pv, .012 + ph / 2); cy_(pr * 1.0, .006, pu, pv, .012 + ph - .003, 0xf3f1ea).material = potM; cy_(pr * .93, .004, pu, pv, .012 + ph - .012, 0x3a2c22, undefined, 1);
+    { const rim = new THREE.Mesh(new THREE.TorusGeometry(pr * .97, .005, 8, 48), potM); rim.rotation.x = Math.PI / 2; rim.position.set(x + pv, Hh + .012 + ph, z0 + pu); scene.add(rim); }
+    cy_(pr * 1.1, .012, pu, pv, .006, 0xf3f1ea);
+    // 줄기: 나선으로 꼬이며 올라가다 위에서 살짝 휘는 가는 줄기 + 감긴 구리색 철사
+    const top = .012 + ph, pts = [], wire = []; const SH = .43;
+    for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 9, r = .009 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t * .5), lean = t * t * .05;
+      pts.push(new THREE.Vector3(x + pv + Math.cos(a) * r, Hh + top - .01 + t * SH, z0 + pu + .02 + Math.sin(a) * r - lean));
+      wire.push(new THREE.Vector3(x + pv + Math.cos(a + 2.4) * (r + .006), Hh + top - .01 + t * SH * .8, z0 + pu + .02 + Math.sin(a + 2.4) * (r + .006) - lean * .64)); }
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, .0042, 7), m_(0x5f8f3c, .6)));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 120, .0012, 5), m_(0xa8683a, .4, { metalness: .6 })));
+    const lfG = new THREE.SphereGeometry(1, 8, 6); lfG.scale(.22, .02, 1); lfG.translate(0, 0, 1);
+    const lfM = [0x3f7a3a, 0x4a8a44, 0x35692f].map(c => m_(c, .5)), tip = pts[60];
+    const leaf = (p, yaw, elev, len, k) => { const g = new THREE.Group(); g.position.copy(p); g.rotation.order = 'YXZ'; g.rotation.set(-elev, yaw, 0); scene.add(g);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(.0012, .0016, len * .35, 5), m_(0x5f8f3c)); st.rotation.x = Math.PI / 2; st.position.z = len * .175; g.add(st);
+      const l = new THREE.Mesh(lfG, lfM[k % 3]); l.position.z = len * .3; l.scale.setScalar(len * .35); l.rotation.x = .75; g.add(l); };   // 잎자루 끝에서 아래로 처지는 긴 잎
+    for (let i = 0; i < 6; i++) leaf(tip, i * 1.05 + .3, .55 - (i % 3) * .2, .2 + (i % 2) * .04, i);                                              // 꼭대기 잎 다발
+    for (let i = 0; i < 5; i++) leaf(pts[52], i * 1.26 + 1, .15 - (i % 2) * .25, .17 + (i % 3) * .02, i + 1);
+    for (let i = 0; i < 4; i++) leaf(pts[44], i * 1.57 + .5, -.05 - (i % 2) * .2, .15, i + 2);
+    leaf(pts[26], 3.4, .35, .09, 0); leaf(pts[24], 3.0, .1, .08, 1);                                                                             // 줄기 중간의 작은 잎
+    cy_(.012, .07, pu - .1, pv + .06, .035, 0xd6e06a, undefined, .2); cy_(.006, .03, pu - .1, pv + .06, .085, 0xf2f2ee); cy_(.007, .014, pu - .1, pv + .06, .107, 0x2f9a4a);   // 뒤쪽 연두색 병
+  }
+  // 왼쪽 무리
+  for (const u of [.045, .075]) { bxx(.004, .04, .03, u, -.03, .028, 0xc9c9cc, [0, .2, 0]); bxx(.02, .004, .034, u, -.03, .004, 0xb8b8bc); }               // 카드 스탠드 2개
+  bxx(.03, .1, .095, .15, .05, .05, 0xfafaf8); bxx(.004, .078, .075, .15, .033, .05, 0xc8463c); bxx(.005, .016, .05, .15, .03, .078, 0xe9dcc0); bxx(.005, .018, .075, .15, .03, .018, 0xd9b48a);   // 흰 팔각 전시 상자(빨간 안쪽)
+  bxx(.05, .004, .06, .1, -.075, .002, 0x5aa0e0); sp(.012, .1, -.075, .016, 0x9a7ad0, [1.4, .8, 1.4]);                                                    // 파란 받침 + 보라 산호
+  sp(.02, .1, -.075, .038, 0xf07a22, [.7, .85, 1.25]); for (const k of [-.009, .008]) put(new THREE.TorusGeometry(.0155 - Math.abs(k) * .3, .003, 6, 16), m_(0xffffff), .1 + k, -.075, .038); sp(.008, .127, -.075, .04, 0xf07a22, [.4, 1, .9]);   // 주황 줄무늬 물고기
+  sp(.014, .15, -.085, .016, 0x4a7fd0, [1, 1.1, 1]); sp(.016, .15, -.088, .042, 0x4a7fd0); for (const k of [-1, 1]) sp(.012, .15 + k * .02, -.082, .05, 0x3a66b8, [.35, 1.3, .8]); sp(.006, .15, -.103, .04, 0x2a3f7a, [.6, .8, 1.4]);   // 파란 귀 큰 인형
+  bxx(.026, .026, .026, .185, -.01, .045, 0x4a8ad8); bxx(.026, .026, .026, .215, -.01, .045, 0xd8443c); bxx(.03, .03, .03, .2, -.005, .015, 0xf2f0ea);   // 장난감 블록
+  bxx(.03, .02, .045, .215, .01, .07, 0x6e4a32); sp(.017, .205, .01, .1, 0xf2e2a0, [1, .9, 1.05]); sp(.004, .2, -.006, .1, 0x3a2a20); sp(.004, .211, -.006, .1, 0x3a2a20);   // 작은 탁자 + 노란 얼굴 인형
+  bxx(.014, .014, .03, .19, -.03, .07, 0xd8443c); cy_(.007, .014, .178, -.03, .074, 0xf0c63c); bxx(.012, .05, .03, .195, -.07, .03, 0xf2cf4a, [.25, 0, .2]);   // 꼬마 기차 · 노란 과자
+  bxx(.01, .016, .034, .255, -.05, .06, 0xd8443c, [0, 0, .15]); for (const k of [-.011, .011]) bxx(.006, .016, .005, .255 + k, -.05, .046, 0xd8443c);       // 빨간 목마
+  sp(.008, .245, -.065, .05, 0xf0c63c, [1, 1, .4]);                                                                                                      // 노란 별
+  // 가운데 앞: 호박 빵 위의 남자아이 인형, 파이 위에 누운 인형
+  sp(.036, .315, -.045, .02, 0xe58a2a, [1, .55, 1.1]); sp(.022, .3, -.05, .062, 0xf2c9a4); put(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), m_(0x1f2a44), .3, -.047, .064, [.0235, .0235, .0235], [0, 0, .15]);
+  sp(.006, .3, -.047, .09, 0x6fae3c, [.6, .5, 1.3]); for (const k of [-.008, .008]) sp(.0045, .3 + k, -.07, .064, 0x1a1a1a); sp(.006, .3, -.071, .054, 0xc8443c, [.5, .7, 1.2]);
+  cy_(.043, .016, .265, -.1, .008, 0xd98a3a, undefined, .7); put(new THREE.TorusGeometry(.04, .007, 8, 20), m_(0xe09a48, .7), .265, -.1, .016, [1, 1, 1], [Math.PI / 2, 0, 0]);
+  sp(.014, .245, -.1, .032, 0xf2c9a4); bxx(.02, .014, .04, .28, -.1, .028, 0xd8546a); bxx(.018, .012, .02, .305, -.1, .026, 0x9a7ad0); sp(.008, .2, -.09, .02, 0xbfbfbf);
+  // 오른쪽 무리
+  { const u = .515, v = -.085;                                                                             // 연노랑 인형 + 초록 잎 우산
+    cy_(.02, .003, u, v, .0015, 0xe8eef0, undefined, .1); sp(.027, u, v, .042, 0xf6eba6, [1, 1.12, 1]); for (const k of [-.011, .011]) { sp(.007, u + k, v, .01, 0xf6eba6, [1, 1.2, 1]); sp(.0035, u + k * .8, v - .025, .047, 0x2a2a2a); sp(.005, u + k * 1.5, v - .022, .038, 0xf6b4b4, [.5, .7, 1]); }
+    for (const k of [-.006, .008]) sp(.006, u + k, v, .076, 0xf2c6cc, [.6, 2, .6]); cy_(.0018, .075, u - .028, v, .075, 0x9bc86a, [0, 0, -.12]); sp(.04, u - .008, v, .112, 0xa9d67a, [.75, .16, 1], .5).rotation.x = -.25; }
+  { const u = .585, v = -.07;                                                                              // 청록 우비 인형 (어두운 원형 받침)
+    cy_(.027, .007, u, v, .0035, 0x2a3a2c); for (const k of [-.007, .007]) cy_(.006, .016, u + k, v, .015, 0xd9682a);
+    put(new THREE.CylinderGeometry(.011, .021, .045, 16), m_(0x6fc0ae, .7), u, v, .045); sp(.0175, u, v, .082, 0x6fc0ae, [1, 1.05, 1]); sp(.0125, u, v - .008, .08, 0xf2c9a4); put(new THREE.ConeGeometry(.01, .018, 10), m_(0x6fc0ae, .7), u, v + .004, .1, [1, 1, 1], [.3, 0, 0]);
+    cy_(.004, .034, u + .024, v - .006, .062, 0x6fc0ae, [1.2, 0, 0]); sp(.005, u + .042, v - .008, .068, 0x4a6a34); }
+  cy_(.026, .007, .625, -.03, .012, 0x4a3226, [0, 0, .5]);                                                 // 기울어진 갈색 원판
+  { const u = .665, v = -.085;                                                                             // 옆으로 누운 회색 · 크림색 둥근 인형
+    sp(.033, u, v, .03, 0x6f7478, [1, .9, 1.15]); sp(.028, u - .004, v - .008, .034, 0xe9e2c8, [1, .85, 1.05]); for (const k of [-.012, .012]) put(new THREE.ConeGeometry(.007, .022, 8), m_(0x6f7478), u + .034, v + k, .03, [1, 1, 1], [0, 0, -1.4]);
+    cy_(.006, .012, u - .002, v - .033, .03, 0x3a2f2a, [Math.PI / 2, 0, 0]); for (const k of [-.014, .014]) cy_(.0012, .03, u + .02, v - .02, .03 + k, 0xe9e2c8, [0, 0, 1.2]); }
+  { const u = .715, v = -.02;                                                                              // 주황 장난감 상자 수레 + 카우보이 인형
+    bxx(.055, .03, .085, u, v, .025, 0xe89a5a); bxx(.057, .012, .087, u, v, .01, 0x4a9ad0); bxx(.004, .05, .085, u, v + .03, .065, 0xe89a5a, [0, 0, -.2]); bxx(.003, .04, .07, u, v + .026, .065, 0xbfe0ee, [0, 0, -.2]);
+    for (const k of [-.026, .026]) cy_(.011, .005, u + k, v - .03, .012, 0x8a5a34, [0, 0, Math.PI / 2]); bxx(.003, .014, .04, u, v - .029, .02, 0xf0c63c);
+    sp(.011, u + .01, v - .005, .066, 0xf2c9a4); cy_(.016, .003, u + .01, v - .005, .077, 0x6e4a2a); cy_(.009, .01, u + .01, v - .005, .083, 0x6e4a2a); bxx(.014, .02, .018, u + .01, v - .005, .046, 0xf0c63c); sp(.006, u + .01, v - .012, .054, 0xc8443c, [.6, .5, 1.3]); }
   blockCollider(x - D / 2, z0, x + D / 2, z0 + W);
 }
 
