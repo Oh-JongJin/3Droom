@@ -41,7 +41,7 @@
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
-  #uiToggle { padding:9px 12px; font-weight:600; }
+  #uiToggle, #night { padding:9px 12px; font-weight:600; }
   body.noui #top > :not(#uiToggle), body.noui #map, body.noui #hint, body.noui #door, body.noui .skill, body.noui #aim { display:none !important; }
   body.noui #uiToggle { margin-left:auto; opacity:.4; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
@@ -73,6 +73,7 @@
   <div id="where" class="panel">현관<small></small></div>
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
+  <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
 </div>
 <div id="flash"></div>
@@ -105,7 +106,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <button id="start">들어가기</button>
@@ -158,7 +159,8 @@ orbit.enableDamping = true;
 orbit.enabled = false;
 orbit.update();
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8ba, 1.5));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcfc8ba, 1.5); scene.add(hemi);
+const env = { night: false, refresh: [] };   // 낮/밤 상태 + 전등 갱신 함수 목록
 const walkOnly = new THREE.Group(), orbitOnly = new THREE.Group();
 scene.add(walkOnly, orbitOnly);
 
@@ -870,7 +872,7 @@ function photoFrame(src, w, hh, px, y, z, yaw = 0) {
   const g = new THREE.Group(); g.position.set(px, y, z); g.rotation.order = 'YXZ'; g.rotation.set(0, yaw, -.13); scene.add(g);
   box(.014, hh + .05, w + .05, 0, (hh + .05) / 2, 0, frameM, g); box(.002, hh + .026, w + .026, -.0075, (hh + .05) / 2, 0, matM, g);
   const t = photoLoader.load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: t })); pm.rotation.y = -Math.PI / 2; pm.position.set(-.009, (hh + .05) / 2, 0); g.add(pm);
+  const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshStandardMaterial({ map: t, roughness: .8 })); pm.rotation.y = -Math.PI / 2; pm.position.set(-.009, (hh + .05) / 2, 0); g.add(pm);   // 조명을 받는 재질(밤에 스스로 빛나지 않게)
   const leg = box(.1, .004, .03, .05, .05, 0, frameM, g); leg.rotation.z = -.9;
 }
 
@@ -884,8 +886,8 @@ function photoFrame(src, w, hh, px, y, z, yaw = 0) {
     const r = ROOMS.find(q => q.id === id), L = r.light, y = 1.2;
     box(.075, .12, .008, x, y, zw + dir * .004, plateM);
     const rock = box(.034, .056, .008, x, y, zw + dir * .011, rockM);
-    const apply = () => { L.pl.intensity = L.on ? L.base : 0; L.lamp.material.color.set(L.on ? 0xfffdf2 : 0x8d8d88); rock.rotation.x = (L.on ? -1 : 1) * dir * .16; };
-    apply();
+    const apply = () => { L.pl.intensity = L.on ? L.base * (env.night ? 1.5 : 1) : 0; L.lamp.material.color.set(L.on ? 0xfffdf2 : 0x8d8d88); rock.rotation.x = (L.on ? -1 : 1) * dir * .16; };
+    apply(); env.refresh.push(apply);
     doors.push({ action: () => { L.on = !L.on; apply(); }, text: () => `${r.name} 전등 ${L.on ? '끄기' : '켜기'}`, locked: false, x, z: zw + dir * .05, range: .9 });
   }
 }
@@ -1368,6 +1370,14 @@ function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석
 $('door').onclick = toggleDoor;
 function toggleUI() { const off = document.body.classList.toggle('noui'); $('uiToggle').textContent = off ? '👁' : '🙈 UI 끄기'; $('uiToggle').title = off ? '화면 버튼 다시 보기 (단축키 H)' : '화면 버튼 숨기기 (단축키 H)'; }
 $('uiToggle').onclick = (e) => { toggleUI(); e.currentTarget.blur(); };
+function toggleNight() {      // 낮: 창으로 햇빛이 들어오는 밝은 기본 조명 / 밤: 기본 조명을 거의 끄고 켜 둔 전등만 방을 밝힘
+  const n = env.night = !env.night;
+  hemi.intensity = n ? .09 : 1.5; hemi.color.set(n ? 0x8ea2d8 : 0xffffff); hemi.groundColor.set(n ? 0x14161c : 0xcfc8ba);
+  scene.background.set(n ? 0x070b18 : 0xdfe6ec); M.glass.color.set(n ? 0x18213a : 0xffffff);
+  for (const f of env.refresh) f();
+  $('night').textContent = n ? '☀️ 낮으로' : '🌙 밤으로';
+}
+$('night').onclick = (e) => { toggleNight(); e.currentTarget.blur(); };
 
 addEventListener('keydown', (e) => {
   keys.add(e.code);
@@ -1375,6 +1385,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
   if (e.code === 'KeyH' && !e.repeat) toggleUI();
+  if (e.code === 'KeyN' && !e.repeat) toggleNight();
   if (e.code === 'KeyF' && !e.repeat) castSpell('patronus');
   if (e.code === 'KeyG' && !e.repeat) castSpell('green');
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -1673,7 +1684,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__house = { player, teleport, setMode, doors, toggleWand, castSpell };
+window.__house = { player, teleport, setMode, doors, toggleWand, castSpell, toggleNight };
 </script>
 </body>
 </html>
