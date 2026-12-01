@@ -550,11 +550,6 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   const rugTex = makeTex(128, .12, (g, s) => { g.fillStyle = '#84766b'; g.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 8) for (let x = 0; x < s; x += 8) { g.fillStyle = (x + y) / 8 % 2 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.12)'; g.fillRect(x, y, 8, 8); } });
   const rug = new THREE.Mesh(boxGeo(2.3, .012, 2.0), std({ map: rugTex, roughness: 1 })); rug.position.set(2.95, .006, 2.05); scene.add(rug);
-  // 소파 앞 낮은 테이블 (110 × 50 × 40 cm)
-  box(1.1, .04, .5, 2.995, .38, 1.95, walnut);
-  for (const x of [-.5, .5]) for (const z of [-.2, .2]) box(.05, .36, .05, 2.995 + x, .18, 1.95 + z, walnut);
-  cyl(.05, .1, 2.895, .45, 1.95, white); cyl(.085, .025, 2.895, .51, 1.95, white); box(.16, .012, .16, 3.195, .406, 1.98, wdark);
-  blockCollider(2.445, 1.7, 3.545, 2.2);
   // ── 식물: 화분(테두리·흙) + 줄기 + 잎을 하나씩 달아 만든다
   const leafGeo = new THREE.SphereGeometry(1, 8, 6); leafGeo.scale(.42, .06, 1); leafGeo.translate(0, 0, 1);
   const greens = [0x4f7a3f, 0x3f6a35, 0x6a9450, 0x587f48].map(c => std({ color: c, roughness: .8 }));
@@ -1106,7 +1101,7 @@ addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장
   for (const sz of [-1, 1]) { box(.016, h - .09, w / 2 - .006, x0 - .008, .075 + (h - .09) / 2, zc + sz * w / 4, front); box(.022, .22, .014, x0 - .026, .7, zc + sz * .04, M.inox); }
   // 위: 사진 액자 3개 (현관 쪽을 바라봄) — 세로 · 가로 · 세로
   photoFrame('assets/photo4.jpg', .13, .195, x0 + d / 2 - .02, h, zc - .27, .1); photoFrame('assets/photo5.jpg', .225, .15, x0 + d / 2 - .02, h, zc - .01, 0); photoFrame('assets/photo6.jpg', .13, .195, x0 + d / 2 - .02, h, zc + .26, -.1);
-  { // 방향제 (사진 참고): 남색 원통 용기(지름 9 · 높이 8 cm 가정) — 뚜껑을 열어 옆에 눕혀 두고 안에 흰 젤이 보임
+  { // 방향제 (사진 참고): 남색 원통 용기(지름 9 · 높이 8 cm 가정) — 뚜껑 없이 안에 흰 젤이 보임
     const jx = x0 + .075, jz = zc + .13, y = h, navy = std({ color: 0x222a48, roughness: .5 });
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#222a48'; g.fillRect(0, 0, 1024, 256);
     g.textAlign = 'center'; g.fillStyle = '#efe6c8'; g.fillRect(768 - 62, 62, 124, 52); g.fillStyle = '#222a48'; g.font = '700 19px sans-serif'; g.fillText('Multipurpose', 768, 84); g.fillText('Deodorization', 768, 106);
@@ -1117,10 +1112,6 @@ addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장
     for (const [yy, r] of [[.0665, .0455], [.0725, .0435], [.0775, .0435]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .0018, 6, 48), navy); ring.rotation.x = Math.PI / 2; ring.position.set(jx, y + yy, jz); scene.add(ring); }
     { const rim = new THREE.Mesh(new THREE.TorusGeometry(.041, .0022, 8, 48), navy); rim.rotation.x = Math.PI / 2; rim.position.set(jx, y + .08, jz); scene.add(rim); }
     cyl(.0395, .002, jx, y + .0805, jz, std({ color: 0xf4f4f0, roughness: .35 }), 40);                          // 흰 젤
-    const lc = document.createElement('canvas'); lc.width = lc.height = 256; const lg = lc.getContext('2d'); lg.fillStyle = '#222a48'; lg.fillRect(0, 0, 256, 256);
-    lg.translate(128, 128); lg.rotate(-.15); lg.strokeStyle = '#efe6c8'; lg.lineWidth = 3; lg.strokeRect(-46, -22, 92, 44); lg.fillStyle = '#efe6c8'; lg.font = '700 13px sans-serif'; lg.textAlign = 'center'; lg.fillText('Multipurpose', 0, -3); lg.fillText('Deodorization', 0, 13);
-    const tt = new THREE.CanvasTexture(lc); tt.colorSpace = THREE.SRGBColorSpace;
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(.0475, .0475, .018, 48), [navy, std({ map: tt, roughness: .5 }), navy]); lid.position.set(jx - .01, y + .009, jz - .1); lid.rotation.y = .6; scene.add(lid);   // 옆에 내려놓은 뚜껑
   }
   blockCollider(x0 - .016, 1.3, x0 + d, 1.3 + w);
 }
