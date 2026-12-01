@@ -43,13 +43,15 @@
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
     box-shadow:0 0 0 1.5px rgba(0,0,0,.55); pointer-events:none; display:none; }
-  #spell { position:fixed; right:22px; bottom:252px; width:64px; height:64px; padding:0; border-radius:50%; line-height:0; display:none;
+  .skill { position:fixed; right:22px; bottom:252px; width:64px; height:64px; padding:0; border-radius:50%; line-height:0; display:none;
     background:rgba(24,34,58,.88); color:#dff1ff; box-shadow:0 0 16px rgba(170,215,255,.7); transition:opacity .2s; }
-  #spell { place-items:center; border:1.5px solid rgba(190,225,255,.6); }
+  .skill { place-items:center; border:1.5px solid rgba(190,225,255,.6); }
+  #spell2 { bottom:330px; background:rgba(14,36,22,.9); border-color:rgba(120,255,150,.6); box-shadow:0 0 16px rgba(80,255,120,.7); }
+  #spell2:hover { background:rgba(22,56,34,.94); }
   #spell:hover { background:rgba(36,50,84,.92); }
   .touch-only { display:none; }
   @media (pointer:coarse) { .touch-only { display:block; } .mouse-only { display:none; }
-    #map canvas { width:143px; height:120px; } #door { bottom:160px; } #spell { bottom:212px; } #hint { bottom:150px; } }
+    #map canvas { width:143px; height:120px; } #door { bottom:160px; } #spell { bottom:212px; } #spell2 { bottom:290px; } #hint { bottom:150px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -68,7 +70,7 @@
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
 </div>
 <div id="aim"></div>
-<button id="spell" class="panel" aria-label="익스펙토 페트로눔" title="익스펙토 페트로눔">
+<button id="spell" class="panel skill" aria-label="익스펙토 페트로눔" title="익스펙토 페트로눔">
   <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke-linecap="round">
     <defs><radialGradient id="orb"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#eaf6ff"/><stop offset="1" stop-color="#9fd0ff" stop-opacity="0"/></radialGradient></defs>
     <circle cx="19" cy="19" r="13" fill="url(#orb)"/>
@@ -79,6 +81,13 @@
     <path d="M26.5 26.5 43 43" stroke="#2c1a0f" stroke-width="5"/><path d="M26.5 26.5 43 43" stroke="#8a5a34" stroke-width="3"/>
     <path d="M37.5 37.5 43 43" stroke="#4a2f1c" stroke-width="4.2"/>
     <path d="M38 8v5M35.5 10.5h5M6 36v4M4 38h4" stroke="#fff" stroke-width="1.3"/>
+  </svg></button>
+<button id="spell2" class="panel skill" aria-label="아바다 케다브라" title="아바다 케다브라">
+  <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <defs><radialGradient id="grn"><stop offset="0" stop-color="#d9ffe0"/><stop offset=".5" stop-color="#4dff7a" stop-opacity=".55"/><stop offset="1" stop-color="#21d955" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="24" cy="24" r="21" fill="url(#grn)" opacity=".55"/>
+    <path d="M28 4 13 26h9l-3 18 16-24h-9z" fill="#5dff86" stroke="#eafff0" stroke-width="1.6"/>
+    <path d="M7 12l3 2M40 34l3 2M8 36l3-2" stroke="#b6ffc8" stroke-width="1.4"/>
   </svg></button>
 <div id="hint" class="panel" style="opacity:0"></div>
 <button id="door" class="panel">🚪 문 열기/닫기</button>
@@ -956,7 +965,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
-  if (e.code === 'KeyF' && !e.repeat) castSpell();
+  if (e.code === 'KeyF' && !e.repeat) castSpell('patronus');
+  if (e.code === 'KeyG' && !e.repeat) castSpell('green');
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -1057,7 +1067,7 @@ const wandTip = new THREE.Sprite(glowMat(glowTex, 1));
   const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.043, .043, .025, 14), std({ color: 0x25272e, roughness: .9 })); cuff.position.set(.012, -.045, .028); cuff.rotation.z = .16; st.add(cuff);
   wandTip.position.y = .365; wandTip.scale.setScalar(0); st.add(wandTip);
 }
-const wand = { out: false, k: 0, cast: -1, cd: 0, fire: -1, hx: .17 };
+const wand = { out: false, k: 0, cast: -1, cd: 0, fire: -1, hx: .17, kind: 'patronus' };
 const spell = { g: new THREE.Group(), t: -1, burst: -1, dist: 0, dir: new THREE.Vector3() };
 const sCore = new THREE.Sprite(glowMat(glowTex, 1)), sHalo = new THREE.Sprite(glowMat(glowTex, .55));
 const sRings = [.9, .7, .55].map(o => new THREE.Sprite(glowMat(ringTex, o)));
@@ -1065,8 +1075,18 @@ const sLight = new THREE.PointLight(0xcfe8ff, 0, 7, 1.4);
 spell.g.add(sHalo, ...sRings, sCore, sLight); spell.g.visible = false; scene.add(spell.g);
 const wisps = Array.from({ length: 40 }, () => { const s = new THREE.Sprite(glowMat(glowTex, .5)); s.visible = false; scene.add(s); return { s, life: 0, v: new THREE.Vector3() }; });
 let wispI = 0;
+// 초록 섬광: 빠르게 날아가는 초록빛 줄기 (벽에 닿으면 번쩍하고 사라짐)
+const bolt = { g: new THREE.Group(), t: -1, burst: -1, dist: 0, dir: new THREE.Vector3() };
+const beamMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+const bBeam = new THREE.Group();
+{ const a = new THREE.Mesh(new THREE.CylinderGeometry(.012, .02, 1.1, 10), beamMat(0xe6ffe9, 1)), b = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, 1.1, 10), beamMat(0x2dff5e, .45));
+  a.position.y = b.position.y = -.55; bBeam.add(a, b); }
+const bHead = new THREE.Sprite(glowMat(glowTex, 1)), bHalo = new THREE.Sprite(glowMat(glowTex, .6)); bHead.material.color.set(0x9dffb0); bHalo.material.color.set(0x22ff55);
+const bLight = new THREE.PointLight(0x35ff66, 0, 7, 1.4);
+bolt.g.add(bBeam, bHalo, bHead, bLight); bolt.g.visible = false; scene.add(bolt.g);
 function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
-function castSpell() { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; wand.cast = 0; wand.fire = .2; wand.cd = 2.2; }
+function castSpell(kind) { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; if (kind) wand.kind = kind; wand.cast = 0; wand.fire = .2; wand.cd = wand.kind === 'green' ? 1.4 : 2.2;
+  wandTip.material.color.set(wand.kind === 'green' ? 0x55ff7a : 0xffffff); }
 function spellHit(p) {
   if (p.y < .12 || p.y > H - .12) return true;
   for (const c of colliders) {
@@ -1080,7 +1100,7 @@ function spellHit(p) {
 function updateWand(dt, now) {
   const on = wand.out && mode === 'walk';
   wand.k += ((on ? 1 : 0) - wand.k) * Math.min(1, dt * 9); wand.cd = Math.max(0, wand.cd - dt);
-  $('aim').style.display = on ? 'block' : 'none'; $('spell').style.display = on ? 'grid' : 'none'; $('spell').style.opacity = wand.cd > 0 ? .45 : 1;
+  $('aim').style.display = on ? 'block' : 'none'; for (const id of ['spell', 'spell2']) { $(id).style.display = on ? 'grid' : 'none'; $(id).style.opacity = wand.cd > 0 ? .45 : 1; }
   let pulse = 0, charge = 0;
   if (wand.cast >= 0) { wand.cast += dt; pulse = Math.sin(Math.PI * Math.min(1, wand.cast / .55)); charge = Math.max(0, 1 - wand.cast / .9); if (wand.cast > .9) wand.cast = -1; }
   const bob = Math.sin(now / 900) * .004, e = 1 - wand.k;
@@ -1089,8 +1109,25 @@ function updateWand(dt, now) {
   wandTip.scale.setScalar(charge * (.1 + .02 * Math.sin(now / 30)));
   if (wand.fire >= 0 && (wand.fire -= dt) < 0) {          // 발사: 지팡이 끝 근처에서 시선 방향으로
     const cp = Math.cos(player.pitch); spell.dir.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
-    spell.g.position.set(player.x + Math.cos(player.yaw) * .07, player.eye - .07, player.z - Math.sin(player.yaw) * .07).addScaledVector(spell.dir, .5);
-    spell.t = 0; spell.burst = -1; spell.dist = 0; spell.g.visible = true;
+    const o = wand.kind === 'green' ? bolt : spell; o.dir.copy(spell.dir);
+    o.g.position.set(player.x + Math.cos(player.yaw) * .07, player.eye - .07, player.z - Math.sin(player.yaw) * .07).addScaledVector(o.dir, .5);
+    o.t = 0; o.burst = -1; o.dist = 0; o.g.visible = true;
+    if (o === bolt) bBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), o.dir);
+  }
+  if (bolt.t >= 0) {
+    bolt.t += dt; const fl = 1 + .15 * Math.sin(now / 22); let grow = 1, fade = 1;
+    if (bolt.burst < 0) {
+      for (let n = 0; n < 4 && bolt.burst < 0; n++) {       // 빠르므로 잘게 나눠 이동하며 충돌 검사
+        const step = 15 * dt / 4; bolt.g.position.addScaledVector(bolt.dir, step); bolt.dist += step;
+        if (spellHit(bolt.g.position) || bolt.dist > 12) bolt.burst = 0;
+        const w = wisps[wispI = (wispI + 1) % wisps.length]; w.life = .7; w.s.visible = true; w.s.material.color.set(0x3dff6a);
+        w.s.position.copy(bolt.g.position).addScaledVector(bolt.dir, -Math.random() * .6); w.v.set((Math.random() - .5) * .5, (Math.random() - .5) * .5, (Math.random() - .5) * .5);
+      }
+      bBeam.scale.y = Math.min(1, bolt.dist / 1.1);
+    } else { bolt.burst += dt; const b = Math.min(1, bolt.burst / .5); grow = 1 + b * 5; fade = (1 - b) * (1 - b); bBeam.scale.y = Math.max(.001, 1 - b * 4); if (b >= 1) { bolt.t = -1; bolt.g.visible = false; } }
+    bBeam.visible = bBeam.scale.y > .01;
+    bHead.scale.setScalar(.22 * grow * fl); bHalo.scale.setScalar(.6 * grow * fl);
+    bHead.material.opacity = fade; bHalo.material.opacity = .6 * fade; bLight.intensity = 2.2 * fade * fl;
   }
   if (spell.t >= 0) {
     spell.t += dt; const k = Math.min(1, spell.t / .6), g = k * k * (3 - 2 * k), fl = 1 + .06 * Math.sin(now / 40);
@@ -1099,7 +1136,7 @@ function updateWand(dt, now) {
       const step = (1.2 + 2.4 * g) * dt; spell.g.position.addScaledVector(spell.dir, step); spell.dist += step;
       if (spellHit(spell.g.position) || spell.dist > 8) spell.burst = 0;
       for (let n = 0; n < 2; n++) {                       // 뒤로 흩날리는 은빛 안개
-        const w = wisps[wispI = (wispI + 1) % wisps.length]; w.life = 1; w.s.visible = true;
+        const w = wisps[wispI = (wispI + 1) % wisps.length]; w.life = 1; w.s.visible = true; w.s.material.color.set(0xffffff);
         w.s.position.copy(spell.g.position).add(new THREE.Vector3((Math.random() - .5) * .5, (Math.random() - .5) * .5, (Math.random() - .5) * .5).multiplyScalar(.3 + g * .7));
         w.v.set((Math.random() - .5) * .3, .1 + Math.random() * .25, (Math.random() - .5) * .3).addScaledVector(spell.dir, -.4);
       }
@@ -1116,8 +1153,9 @@ function updateWand(dt, now) {
   }
 }
 $('wand').onclick = (e) => { toggleWand(); e.currentTarget.blur(); };
-$('spell').onclick = (e) => { castSpell(); e.currentTarget.blur(); };
-if (matchMedia('(pointer:fine)').matches) { $('wand').title = '단축키 Q'; $('spell').title = '익스펙토 페트로눔 (F · 마우스 클릭)'; }
+$('spell').onclick = (e) => { castSpell('patronus'); e.currentTarget.blur(); };
+$('spell2').onclick = (e) => { castSpell('green'); e.currentTarget.blur(); };
+if (matchMedia('(pointer:fine)').matches) { $('wand').title = '단축키 Q'; $('spell').title = '익스펙토 페트로눔 (F)'; $('spell2').title = '아바다 케다브라 (G)'; }   // 마우스 클릭 = 마지막에 쓴 마법
 
 /* ───────────── 루프 ───────────── */
 function resize() {
