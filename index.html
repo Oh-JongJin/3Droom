@@ -841,16 +841,36 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   blockCollider(px - .14, pz - .22, px + .3, pz + .22);
 }
 
+/* ───────────── 현관 옆: IKEA KALLAX 칼락스 선반유닛(화이트) 폭 76.5 × 깊이 39 × 높이 146.5 cm, 세워서 배치(2열 × 4단 = 8칸으로 가정)
+   현관에서 들어올 때 바로 오른쪽, 현관과 거실 사이 경계에 세워 양쪽이 트인 칸막이처럼 둔다 ───────────── */
+{
+  const W = .765, D = .39, Hh = 1.465, to = .038, ti = .016, cell = .335, x = 4.5 - D / 2, z0 = 1.31, zc = z0 + W / 2;
+  const wh = std({ color: 0xfafaf7, roughness: .45 });
+  for (const sz of [-1, 1]) box(D, Hh, to, x, Hh / 2, zc + sz * (W / 2 - to / 2), wh);                                 // 두꺼운 옆판
+  for (const y of [to / 2, Hh - to / 2]) box(D, to, W - to * 2, x, y, zc, wh);                                       // 바닥 · 천판
+  box(D - .004, Hh - to * 2, ti, x, Hh / 2, zc, wh); for (let r = 1; r < 4; r++) box(D - .004, ti, W - to * 2, x, to + r * (cell + ti) - ti / 2, zc, wh);   // 세로 칸막이 · 선반
+  const cy = (r) => to + r * (cell + ti), cz = (c) => zc + (c ? 1 : -1) * (cell / 2 + ti / 2);                       // 칸 바닥 높이 · 칸 중심
+  const cols = [0xe8e4da, 0x8a2f2f, 0x2f3640, 0xd7cfc2, 0x4a5a6a, 0xb9a58c, 0x2f6a4a, 0xf4f4f0, 0xc9a24a, 0x3a4a7a];
+  const books = (r, c, n0) => { let z = cz(c) - cell / 2 + .012; for (let i = 0; z < cz(c) + cell / 2 - .05; i++) { const t = .02 + ((i + n0) * 7 % 4) * .007, hh = .2 + ((i + n0) * 5 % 5) * .02; box(.19 + ((i + n0) % 3) * .02, hh, t, x, cy(r) + hh / 2, z + t / 2, std({ color: cols[(i + n0) % 10], roughness: .8 })); z += t + .002; } };
+  const bin = (r, c, col) => { box(D - .03, cell - .03, cell - .015, x, cy(r) + (cell - .03) / 2, cz(c), std({ color: col, roughness: 1 })); for (const sx of [-1, 1]) box(.004, .02, .09, x + sx * (D / 2 - .013), cy(r) + cell - .09, cz(c), std({ color: 0x6e5a44, roughness: .8 })); };   // 수납 상자(양쪽 손잡이)
+  bin(0, 0, 0xb8a58a); bin(0, 1, 0xb8a58a); books(1, 0, 0); bin(1, 1, 0x8f9aa3); books(2, 1, 4); books(3, 0, 7);
+  box(.2, .03, .26, x, cy(2) + .015, cz(0), std({ color: 0xd8c7a0, roughness: .6 })); box(.2, .03, .25, x, cy(2) + .045, cz(0), std({ color: 0x3a4a5a, roughness: .7 })); cyl(.05, .12, x, cy(2) + .12, cz(0), std({ color: 0xe8e2d4, roughness: .5 }), 18);   // 눕힌 책 + 도자기
+  { const fr = box(.02, .2, .15, x, cy(3) + .1, cz(1) - .05, std({ color: 0x2a2520, roughness: .5 })); fr.rotation.y = .3; box(.021, .16, .11, x, cy(3) + .1, cz(1) - .05, std({ color: 0xe9e2d2, roughness: .8 })).rotation.y = .3; cyl(.03, .09, x, cy(3) + .045, cz(1) + .1, std({ color: 0xc98a6a, roughness: .7 }), 14); }   // 액자 · 캔들
+  box(.22, .02, .3, x, Hh + .01, zc - .15, std({ color: 0x8a6a48, roughness: .5 })); cyl(.012, .012, x - .04, Hh + .026, zc - .2, M.inox, 10); box(.07, .008, .03, x + .04, Hh + .024, zc - .12, std({ color: 0x1d1f23 }));   // 위: 열쇠 트레이
+  cyl(.07, .14, x, Hh + .07, zc + .2, std({ color: 0xf0ede6, roughness: .6 }), 20); for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), std({ color: i % 2 ? 0x4f7a3f : 0x3f6a35, roughness: .8 })); l.scale.set(.02, .006, .06); l.rotation.set(-.7 - (i % 3) * .25, i * .7, 0); l.position.set(x + Math.sin(i * .7) * .03, Hh + .2 + (i % 3) * .03, zc + .2 + Math.cos(i * .7) * .03); scene.add(l); }   // 화분
+  blockCollider(x - D / 2, z0, x + D / 2, z0 + W);
+}
+
 /* ───────────── 방 1 화장대: IKEA ALEX 알렉스 책상(화이트, 100 × 48 × 76 cm, 다리 공간 62 cm) + 둥근 벽거울 + IKEA EMMISLÖV 엠미슬뢰브 쿠션형 스툴(비슬레 다크그레이, 지름 43 × 높이 43 cm)
    위치: 세탁실 쪽(왼쪽) 벽 — 방문과 침대에서 떨어져 있고 아래쪽 창의 빛이 옆에서 들어오는 자리. 서랍 2칸 · 다리 모양 · 거울 지름(60 cm)은 가정 ───────────── */
 {
-  const xw = .9 + T_INT / 2, zc = 4.6, W = 1.0, D = .48, Ht = .76, clr = .62, x = xw + .01 + D / 2, xf = x + D / 2;
+  const xw = .9 + T_INT / 2, zc = 4.6, W = 1.0, D = .48, Ht = .76, clr = .62, x = xw + D / 2, xf = x + D / 2;   // 벽에 딱 붙임
   const wh = std({ color: 0xfafaf7, roughness: .4 }), whF = std({ color: 0xffffff, roughness: .35 }), gap = std({ color: 0xcfcdc6, roughness: .7 }), fr = std({ color: 0xf2f2ef, roughness: .4, metalness: .2 });
   box(D, Ht - clr, W, x, clr + (Ht - clr) / 2, zc, wh);                                                            // 서랍이 들어간 두꺼운 상판 몸통
   for (const sz of [-1, 1]) { box(.016, Ht - clr - .026, W / 2 - .012, xf + .001, clr + (Ht - clr) / 2 - .004, zc + sz * (W / 4 - .001), whF); box(.02, .012, .14, xf + .001, clr + .012, zc + sz * W / 4, gap); }   // 서랍 앞판 2칸 + 아래 손잡이 홈
-  box(.004, Ht - clr - .02, .004, xf + .008, clr + (Ht - clr) / 2 - .004, zc, gap); box(.05, .02, .3, xw + .04, Ht + .01, zc, wh);   // 서랍 사이 틈 · 뒤쪽 전선정리함 덮개
+  box(.004, Ht - clr - .02, .004, xf + .008, clr + (Ht - clr) / 2 - .004, zc, gap); box(.05, .02, .3, xw + .025, Ht + .01, zc, wh);   // 서랍 사이 틈 · 뒤쪽 전선정리함 덮개
   for (const sz of [-1, 1]) { const z = zc + sz * (W / 2 - .03);                                                    // 양옆 흰색 스틸 다리 프레임
-    for (const px of [xw + .05, xf - .04]) { box(.03, clr, .03, px, clr / 2, z, fr); cyl(.014, .008, px, .004, z, std({ color: 0xdadad6 }), 10); } box(D - .1, .03, .03, x, clr - .015, z, fr); box(D - .1, .025, .025, x, .1, z, fr); }
+    for (const px of [xw + .015, xf - .04]) { box(.03, clr, .03, px, clr / 2, z, fr); cyl(.014, .008, px, .004, z, std({ color: 0xdadad6 }), 10); } box(D - .06, .03, .03, x - .012, clr - .015, z, fr); box(D - .06, .025, .025, x - .012, .1, z, fr); }
   // 화장대 위 소품: 트레이 · 향수 · 브러시 컵 · 크림
   box(.16, .012, .26, x - .08, Ht + .006, zc - .28, std({ color: 0xd8b98a, roughness: .4, metalness: .5 }));
   for (const [k, c, hh, r] of [[-.36, 0xe8c9b0, .09, .022], [-.3, 0xf2e6d8, .12, .018], [-.22, 0xc9d8e6, .07, .026]]) { cyl(r, hh, x - .08, Ht + .012 + hh / 2, zc + k, std({ color: c, roughness: .1, transparent: true, opacity: .8 }), 14); cyl(r * .5, .02, x - .08, Ht + .022 + hh, zc + k, std({ color: 0xc9a24a, metalness: .7, roughness: .3 }), 10); }
@@ -873,6 +893,7 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   { const ring = new THREE.Mesh(new THREE.TorusGeometry(.165, .008, 8, 40), std({ color: 0x1c1d1f, roughness: .4, metalness: .6 })); ring.rotation.x = Math.PI / 2; ring.position.set(sx, .008, zc); scene.add(ring); }
   for (let i = 0; i < 4; i++) cyl(.007, .035, sx + Math.cos(i * Math.PI / 2 + .78) * .165, .0175, zc + Math.sin(i * Math.PI / 2 + .78) * .165, std({ color: 0x1c1d1f, metalness: .6, roughness: .4 }), 8);
   blockCollider(sx - .18, zc - .18, sx + .18, zc + .18);
+  doors.push({ seat: true, seats: [{ at: [sx, zc], out: [sx + .5, zc] }], yaw: Math.PI / 2, x: sx, z: zc, range: 1.0, label: '스툴' });   // 거울을 보고 앉기
 }
 
 /* ───────────── 가구: 옷장 · 옷 행거 (방 2) — 로컬 기준 앞면이 +z, rot = ±π/2 로 벽에 붙임 ───────────── */
@@ -1179,7 +1200,7 @@ function toggleDoor() {
     player.sit = { obj: d, seat }; player.x = seat.at[0]; player.z = seat.at[1]; player.yaw = d.yaw; player.pitch = -.05;
   } else { d.open = !d.open; if (!d.open) collide(player); }
 }
-const actionLabel = (d) => d.text ? d.text() : d.seat ? (player.sit ? '일어서기' : '소파에 앉기') : `${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
+const actionLabel = (d) => d.text ? d.text() : d.seat ? (player.sit ? '일어서기' : `${d.label ?? '소파'}에 앉기`) : `${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
 const GREEN = new THREE.Color(0x16e05a); let hlPrev = null;
 function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석)를 초록색으로 강조
   for (const m of d?.hl ?? []) { m.userData.base ??= m.emissive.clone(); m.emissive.copy(m.userData.base).lerp(GREEN, k); }
