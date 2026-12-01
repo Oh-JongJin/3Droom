@@ -776,16 +776,16 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
 }
 addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) 벽에, 옆면은 아래쪽 벽에 붙여 구석에 배치
 
-/* ───────────── 거실: 작은 TV장(120 × 38 × 42 cm) + 43형 TV(약 96 × 55 cm) — 소파 맞은편(방 1 쪽) 벽 ───────────── */
+/* ───────────── 거실: IKEA BESTÅ 베스토 TV장식장(화이트, LAPPVIKEN 도어 2개, STUBBARP 다리) 120 × 42 × 48 cm + 43형 TV(약 96 × 55 cm) — 소파 맞은편(방 1 쪽) 벽 ───────────── */
 {
-  const tx = 2.7, zb = 3.6 - T_INT / 2, w = 1.2, d = .38, h = .42, zc = zb - .01 - d / 2, zf = zc - d / 2;
-  const walnut = std({ color: 0x6e4330, roughness: .55 }), dark = std({ color: 0x3e2418, roughness: .7 });
-  for (const x of [-w / 2 + .06, w / 2 - .06]) for (const z of [-d / 2 + .05, d / 2 - .05]) box(.035, .1, .035, tx + x, .05, zc + z, dark);
-  box(w, .025, d, tx, .1125, zc, walnut); box(w, .025, d, tx, h - .0125, zc, walnut);
-  for (const x of [-w / 2 + .0125, 0, w / 2 - .0125]) box(.025, h - .125, d, tx + x, .1 + (h - .1) / 2, zc, walnut);
-  box(w, h - .125, .015, tx, .1 + (h - .1) / 2, zb - .02, dark);
-  box(w / 2 - .03, h - .16, .018, tx + w / 4, .1 + (h - .1) / 2, zf + .009, walnut); box(.1, .012, .012, tx + w / 4, h - .09, zf - .004, dark);   // 오른쪽 문짝
-  box(.3, .05, .22, tx - w / 4 - .05, .15, zc, std({ color: 0x1d1f23, roughness: .5 })); box(.14, .1, .2, tx - .14, .175, zc, std({ color: 0xe8e4da, roughness: .8 }));   // 셋톱박스 · 책
+  const tx = 2.7, zb = 3.6 - T_INT / 2, w = 1.2, d = .42, h = .48, lg = .1, zc = zb - .01 - d / 2, zf = zc - d / 2;   // 몸통 높이 38 + 다리 10 cm
+  const wh = std({ color: 0xf7f7f4, roughness: .45 }), whD = std({ color: 0xfcfcfa, roughness: .35 }), edge = std({ color: 0xdedcd6, roughness: .6 });
+  box(w, h - lg, d - .02, tx, lg + (h - lg) / 2, zc + .01, wh);                                                   // 몸통 (40 cm 깊이)
+  for (const sx of [-1, 1]) box(w / 2 - .003, h - lg - .004, .018, tx + sx * w / 4, lg + (h - lg) / 2, zf + .009, whD);   // 평평한 문 2짝 (손잡이 없는 푸시 오픈)
+  box(.002, h - lg, .001, tx, lg + (h - lg) / 2, zf - .0005, edge); box(w, .002, .001, tx, h - .001, zf + .019, edge);
+  for (const sx of [-1, 1]) { const x = tx + sx * (w / 2 - .12);                                                   // STUBBARP 다리: 양쪽에 앞뒤로 이어진 흰색 다리
+    for (const z of [zf + .05, zb - .06]) box(.04, lg, .04, x, lg / 2, z, wh); box(.04, .025, d - .11, x, lg - .0125, zc, wh); }
+  cyl(.014, lg, tx, lg / 2, zc, std({ color: 0x9a9b9d, roughness: .5 }), 12);                                      // 가운데 회색 지지 다리
   // TV
   const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d');
   const sky = g.createLinearGradient(0, 0, 0, 270); sky.addColorStop(0, '#27405f'); sky.addColorStop(.6, '#d98a5a'); sky.addColorStop(1, '#f2c98a'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
