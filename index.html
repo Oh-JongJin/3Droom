@@ -1020,12 +1020,12 @@ function addWardrobe(cx, cz, rot, seed = 0) {   // IKEA KLEPPSTAD 클렙스타�
   }
   // ── 옷장 위 (천장까지 54 cm): 한쪽은 짐을 담은 바구니, 다른 쪽은 눕혀 쌓은 캐리어 2개
   if (!seed) {
-    const wc = document.createElement('canvas'); wc.width = 128; wc.height = 64; const wg = wc.getContext('2d'); wg.fillStyle = '#b89668'; wg.fillRect(0, 0, 128, 64);
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) { wg.fillStyle = (r + c) % 2 ? '#c9a878' : '#a5814f'; wg.fillRect(c * 8 + (r % 2 ? 4 : 0) - 4, r * 8, 7, 7); wg.fillStyle = 'rgba(70,48,24,.35)'; wg.fillRect(c * 8 + (r % 2 ? 4 : 0) - 4, r * 8 + 6, 7, 2); }
-    const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(2, 2);
-    const weave = std({ map: wt, roughness: .9 }), rimM = std({ color: 0x9a7848, roughness: .8 });
+    // 반투명 흰색 플라스틱 바구니 (안의 짐이 비쳐 보임)
+    const weave = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .25, transparent: true, opacity: .45, depthWrite: false, side: THREE.DoubleSide }), rimM = std({ color: 0xf7f7f5, roughness: .35, transparent: true, opacity: .85 });
     const basket = (x, bw, bh, bd, stuff) => { const m = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bd, 3, .02), weave); m.position.set(x, h + bh / 2, -.02); g.add(m);
       bx(bw + .012, .022, bd + .012, x, h + bh - .008, -.02, rimM); for (const sz of [-1, 1]) { const hd = new THREE.Mesh(new THREE.TorusGeometry(.04, .007, 6, 14, Math.PI), rimM); hd.position.set(x, h + bh - .01, -.02 + sz * (bd / 2 + .004)); g.add(hd); }
+      for (const yy of [.33, .66]) bx(bw + .004, .006, bd + .004, x, h + bh * yy, -.02, rimM);   // 옆면 보강 띠
+      [[0xd9c7a8, bh * .45], [0xb9c4cc, bh * .4]].forEach(([c, hh], k) => soft(bw - .04, hh - .01, bd - .04, x, h + .012 + k * bh * .45 + hh / 2, -.02, c, .03));   // 안에 담긴 짐
       stuff.forEach(([c, hh, ox], k) => soft(bw - .06 - k * .03, hh, bd - .07, x + (ox || 0), h + bh + hh / 2 - .02 + stuff.slice(0, k).reduce((q, v) => q + v[1] - .01, 0), -.02, c, .03)); };
     basket(-.39, .36, .26, .42, [[0xe8e2d4, .07], [0x8a9aa8, .06, .01], [0xd9c7a8, .05, -.01]]);   // 개어 넣은 이불 · 담요
     basket(-.01, .36, .22, .42, [[0x6b7a63, .08], [0xf2efe6, .06, .015]]);
