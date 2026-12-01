@@ -503,7 +503,7 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   const fp = toWorld(0, 0);
   doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .6, label: '소파' });
 }
-addSofa(2.85, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창가 책상 자리를 비우고 현관 쪽으로 옮겨 배치
+addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창가 책상 자리를 비우고 현관 쪽으로 옮겨 배치 (책장과 20 cm 띄움)
 
 /* ───────────── 거실 꾸밈 (참고 사진처럼): 창가 책상 + 낮은 책장 파티션 + 소파 앞 테이블 + 러그 ───────────── */
 {
@@ -514,10 +514,10 @@ addSofa(2.85, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창가
     for (let y = 0; y < s; y += 8) for (let x = 0; x < s; x += 8) { g.fillStyle = (x + y) / 8 % 2 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.12)'; g.fillRect(x, y, 8, 8); } });
   const rug = new THREE.Mesh(boxGeo(2.3, .012, 2.0), std({ map: rugTex, roughness: 1 })); rug.position.set(2.95, .006, 2.05); scene.add(rug);
   // 소파 앞 낮은 테이블 (110 × 50 × 40 cm)
-  box(1.1, .04, .5, 2.85, .38, 1.95, walnut);
-  for (const x of [-.5, .5]) for (const z of [-.2, .2]) box(.05, .36, .05, 2.85 + x, .18, 1.95 + z, walnut);
-  cyl(.05, .1, 2.75, .45, 1.95, white); cyl(.085, .025, 2.75, .51, 1.95, white); box(.16, .012, .16, 3.05, .406, 1.98, wdark);
-  blockCollider(2.3, 1.7, 3.4, 2.2);
+  box(1.1, .04, .5, 2.995, .38, 1.95, walnut);
+  for (const x of [-.5, .5]) for (const z of [-.2, .2]) box(.05, .36, .05, 2.995 + x, .18, 1.95 + z, walnut);
+  cyl(.05, .1, 2.895, .45, 1.95, white); cyl(.085, .025, 2.895, .51, 1.95, white); box(.16, .012, .16, 3.195, .406, 1.98, wdark);
+  blockCollider(2.445, 1.7, 3.545, 2.2);
   // 낮은 책장 2개 (각 80 × 35 × 75 cm) — 소파 옆에서 책상 자리를 나누는 파티션, 소파 쪽을 바라봄
   const bx = 1.72, fx = bx + .175;
   for (const [zc, kind] of [[.5, 'drawer'], [1.3, 'book']]) {
