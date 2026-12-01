@@ -841,15 +841,15 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   const tw = .96, th = .555, ty = h + .05 + th / 2;
   const tv = new THREE.Mesh(new THREE.BoxGeometry(tw, th, .03), [M.black, M.black, M.black, M.black, M.black, M.black]); tv.position.set(tx, ty, zc + .04); scene.add(tv);
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(tw - .02, th - .02), new THREE.MeshBasicMaterial({ map: tex })); pic.rotation.y = Math.PI; pic.position.set(tx, ty, zc + .04 - .0155); scene.add(pic);
-  // TV 영상: 항상 assets/tv.mp4(30초, 240p, 소리 없음)만 재생 — TV를 켜면 반복 재생
+  // TV 영상: 항상 assets/tv.mp4(30초, 144p, 소리 없음)만 재생 — TV를 켜면 반복 재생
   const video = document.createElement('video'); video.loop = true; video.playsInline = true; video.preload = 'auto'; video.muted = true; video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
   const vtex = new THREE.VideoTexture(video); vtex.colorSpace = THREE.SRGBColorSpace;
   const offMat = new THREE.MeshBasicMaterial({ color: 0x050607 }), vidMat = new THREE.MeshBasicMaterial({ map: vtex }), tvS = { has: true, on: false };
-  video.src = 'assets/tv.mp4?v=240'; video.preload = 'metadata'; pic.material = offMat;   // 처음에는 꺼진 검은 화면, 상호작용하면 재생
+  video.src = 'assets/tv.mp4?v=144'; video.preload = 'metadata'; pic.material = offMat;   // 처음에는 꺼진 검은 화면, 상호작용하면 재생
   const tryPlay = () => { if (tvS.has && tvS.on && video.paused) video.play().catch(() => {}); };
   indexedDB.deleteDatabase?.('house3d');   // 예전에 기기에서 골라 저장해 둔 영상이 있으면 지움 — 항상 기본 영상만 재생
   addEventListener('pointerdown', tryPlay); addEventListener('keydown', tryPlay);   // 재생이 막힌 경우 다음 조작 때 다시 시도
-  doors.push({ action: () => { tvS.on = !tvS.on; if (tvS.on) { pic.material = vidMat; tryPlay(); } else { video.pause(); pic.material = offMat; } },
+  doors.push({ action: () => { tvS.on = !tvS.on; if (tvS.on) { try { video.currentTime = 0; } catch (e) {} pic.material = vidMat; tryPlay(); }   // 켤 때마다 처음부터 else { video.pause(); pic.material = offMat; } },
     text: () => tvS.on ? 'TV 끄기' : 'TV 켜기', locked: false, x: tx, y: ty, z: zc, range: 2.2, aim: .6, front: [0, -1] });
   for (const x of [-.3, .3]) { box(.02, .055, .02, tx + x, h + .0275, zc + .04, M.black); box(.03, .008, .2, tx + x, h + .004, zc + .04, M.black); }
   blockCollider(tx - w / 2, zf, tx + w / 2, zb);
