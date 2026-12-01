@@ -43,8 +43,9 @@
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
     box-shadow:0 0 0 1.5px rgba(0,0,0,.55); pointer-events:none; display:none; }
-  #spell { position:fixed; right:16px; bottom:252px; padding:12px 16px; font-weight:700; display:none;
+  #spell { position:fixed; right:22px; bottom:252px; width:64px; height:64px; padding:0; border-radius:50%; line-height:0; display:none;
     background:rgba(24,34,58,.88); color:#dff1ff; box-shadow:0 0 16px rgba(170,215,255,.7); transition:opacity .2s; }
+  #spell { place-items:center; border:1.5px solid rgba(190,225,255,.6); }
   #spell:hover { background:rgba(36,50,84,.92); }
   .touch-only { display:none; }
   @media (pointer:coarse) { .touch-only { display:block; } .mouse-only { display:none; }
@@ -67,7 +68,18 @@
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
 </div>
 <div id="aim"></div>
-<button id="spell" class="panel">✨ 익스펙토 페트로눔</button>
+<button id="spell" class="panel" aria-label="익스펙토 페트로눔" title="익스펙토 페트로눔">
+  <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke-linecap="round">
+    <defs><radialGradient id="orb"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#eaf6ff"/><stop offset="1" stop-color="#9fd0ff" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="19" cy="19" r="13" fill="url(#orb)"/>
+    <path d="M19 3.5a15.5 15.5 0 0 1 15.2 12.4" stroke="#dff1ff" stroke-width="1.8"/>
+    <path d="M3.6 21.5A15.5 15.5 0 0 1 12 5.2" stroke="#bfe2ff" stroke-width="1.4" opacity=".8"/>
+    <path d="M8.5 31a15.5 15.5 0 0 0 14.5 3.4" stroke="#dff1ff" stroke-width="1.6" opacity=".9"/>
+    <path d="M19 9.5a9.5 9.5 0 0 0-9.3 7.6M28.4 20.5a9.5 9.5 0 0 1-6 7.6" stroke="#fff" stroke-width="1.2" opacity=".85"/>
+    <path d="M26.5 26.5 43 43" stroke="#2c1a0f" stroke-width="5"/><path d="M26.5 26.5 43 43" stroke="#8a5a34" stroke-width="3"/>
+    <path d="M37.5 37.5 43 43" stroke="#4a2f1c" stroke-width="4.2"/>
+    <path d="M38 8v5M35.5 10.5h5M6 36v4M4 38h4" stroke="#fff" stroke-width="1.3"/>
+  </svg></button>
 <div id="hint" class="panel" style="opacity:0"></div>
 <button id="door" class="panel">🚪 문 열기/닫기</button>
 <div id="map" class="panel"><canvas width="380" height="320"></canvas></div>
@@ -1068,7 +1080,7 @@ function spellHit(p) {
 function updateWand(dt, now) {
   const on = wand.out && mode === 'walk';
   wand.k += ((on ? 1 : 0) - wand.k) * Math.min(1, dt * 9); wand.cd = Math.max(0, wand.cd - dt);
-  $('aim').style.display = $('spell').style.display = on ? 'block' : 'none'; $('spell').style.opacity = wand.cd > 0 ? .45 : 1;
+  $('aim').style.display = on ? 'block' : 'none'; $('spell').style.display = on ? 'grid' : 'none'; $('spell').style.opacity = wand.cd > 0 ? .45 : 1;
   let pulse = 0, charge = 0;
   if (wand.cast >= 0) { wand.cast += dt; pulse = Math.sin(Math.PI * Math.min(1, wand.cast / .55)); charge = Math.max(0, 1 - wand.cast / .9); if (wand.cast > .9) wand.cast = -1; }
   const bob = Math.sin(now / 900) * .004, e = 1 - wand.k;
@@ -1105,7 +1117,7 @@ function updateWand(dt, now) {
 }
 $('wand').onclick = (e) => { toggleWand(); e.currentTarget.blur(); };
 $('spell').onclick = (e) => { castSpell(); e.currentTarget.blur(); };
-if (matchMedia('(pointer:fine)').matches) { $('wand').title = '단축키 Q'; $('spell').title = '단축키 F · 마우스 클릭'; }
+if (matchMedia('(pointer:fine)').matches) { $('wand').title = '단축키 Q'; $('spell').title = '익스펙토 페트로눔 (F · 마우스 클릭)'; }
 
 /* ───────────── 루프 ───────────── */
 function resize() {
