@@ -1156,6 +1156,13 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   }
   cyl(.06, .12, tx, .81, tz, std({ color: 0xdfe8ea, roughness: .15, transparent: true, opacity: .6 }), 16);   // 유리 화병
 }
+{ // 식탁 옆 벽(방 2 쪽 벽)의 벽걸이 캘린더 — 실측 가로 36.5 × 세로 54 cm, 식탁 중심 위, 윗변 높이 1.72 m
+  const cw = .365, chh = .54, cx = 6.45, cy = 1.45, zw = 4.2 - T_INT / 2;
+  const t = new THREE.TextureLoader().load('assets/calendar.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const paper = std({ color: 0xffffff, roughness: .8 });
+  const cal = new THREE.Mesh(new THREE.BoxGeometry(cw, chh, .003), [paper, paper, paper, paper, paper, new THREE.MeshStandardMaterial({ map: t, roughness: .75 })]); cal.position.set(cx, cy, zw - .004); cal.rotation.x = -.006; scene.add(cal);
+  const nail = cyl(.004, .012, cx, cy + chh / 2 - .012, zw - .008, M.inox, 10); nail.rotation.x = Math.PI / 2;
+}
 { // 식탁 옆 플로어 스탠드: IKEA TÅGARP 토가르프 상향등 (블랙/화이트) — 높이 180 · 받침 지름 21 · 갓 지름 24 cm, 방2 문과 식탁 사이 벽 앞
   const lx = 5.8, lz = 4.0, bk = std({ color: 0x1b1c1e, roughness: .45, metalness: .3 });
   cyl(.105, .03, lx, .015, lz, bk, 32); cyl(.03, .05, lx, .055, lz, bk, 16); cyl(.011, 1.6, lx, .08 + .8, lz, bk, 12);
