@@ -841,6 +841,17 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   blockCollider(px - .14, pz - .22, px + .3, pz + .22);
 }
 
+// 사진 액자: 검은 테 + 흰 매트 + 사진, 뒤로 살짝 기울여 세움. yaw = 0 이면 -x 쪽을 바라봄
+const photoLoader = new THREE.TextureLoader();
+function photoFrame(src, w, hh, px, y, z, yaw = 0) {
+  const frameM = std({ color: 0x2a2520, roughness: .5 }), matM = std({ color: 0xf6f3ec, roughness: .9 });
+  const g = new THREE.Group(); g.position.set(px, y, z); g.rotation.order = 'YXZ'; g.rotation.set(0, yaw, -.13); scene.add(g);
+  box(.014, hh + .05, w + .05, 0, (hh + .05) / 2, 0, frameM, g); box(.002, hh + .026, w + .026, -.0075, (hh + .05) / 2, 0, matM, g);
+  const t = photoLoader.load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: t })); pm.rotation.y = -Math.PI / 2; pm.position.set(-.009, (hh + .05) / 2, 0); g.add(pm);
+  const leg = box(.1, .004, .03, .05, .05, 0, frameM, g); leg.rotation.z = -.9;
+}
+
 /* ───────────── 현관 옆: IKEA KALLAX 칼락스 선반유닛(화이트) 폭 76.5 × 깊이 39 × 높이 146.5 cm, 세워서 배치(2열 × 4단 = 8칸으로 가정)
    현관에서 들어올 때 바로 오른쪽, 현관과 거실 사이 경계에 세워 양쪽이 트인 칸막이처럼 둔다 ───────────── */
 {
@@ -857,13 +868,7 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   cyl(.045, .1, x + .09, cy(2) + .05, cz(0) + .11, std({ color: 0xe8e2d4, roughness: .5 }), 18);   // 도자기
   cyl(.03, .09, x + .08, cy(3) + .045, cz(1) + .11, std({ color: 0xc98a6a, roughness: .7 }), 14);   // 캔들
   // 사진 액자 3개 (거실 쪽 = -x 를 바라봄): 모두 선반 칸 안 — 맨 위 칸 왼쪽에 가로, 오른쪽에 정사각, 그 아래 왼쪽 칸에 세로 액자
-  const loader = new THREE.TextureLoader(), frameM = std({ color: 0x2a2520, roughness: .5 }), matM = std({ color: 0xf6f3ec, roughness: .9 });
-  const photo = (src, w, hh, px, y, z, yaw = 0) => { const g = new THREE.Group(); g.position.set(px, y, z); g.rotation.order = 'YXZ'; g.rotation.set(0, yaw, -.13); scene.add(g);
-    box(.014, hh + .05, w + .05, 0, (hh + .05) / 2, 0, frameM, g); box(.002, hh + .026, w + .026, -.0075, (hh + .05) / 2, 0, matM, g);
-    const t = loader.load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const pm = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: t })); pm.rotation.y = -Math.PI / 2; pm.position.set(-.009, (hh + .05) / 2, 0); g.add(pm);
-    const leg = box(.1, .004, .03, .05, .05, 0, frameM, g); leg.rotation.z = -.9; };
-  photo('assets/photo3.jpg', .255, .17, x - .08, cy(3), cz(0), -.06); photo('assets/photo1.jpg', .19, .19, x - .08, cy(3), cz(1) - .04, .1); photo('assets/photo2.jpg', .15, .225, x - .08, cy(2), cz(0) - .04, .1);
+  photoFrame('assets/photo3.jpg', .255, .17, x - .08, cy(3), cz(0), -.06); photoFrame('assets/photo1.jpg', .19, .19, x - .08, cy(3), cz(1) - .04, .1); photoFrame('assets/photo2.jpg', .15, .225, x - .08, cy(2), cz(0) - .04, .1);
   // ── 선반 위 (사진 참고): 세로 골 무늬 흰 화분 + 꼬인 줄기 식물 + 작은 피규어들. 거실 쪽에서 볼 때 왼쪽(u=0) → 오른쪽(u=W)
   // 피규어는 캐릭터를 그대로 본뜨지 않고 색 · 크기 · 놓인 자리만 맞춘 단순한 모양
   const m_ = (c, r = .55, extra) => std({ color: c, roughness: r, ...extra });
@@ -1095,7 +1100,8 @@ addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장
   box(d, .06, w - .02, x0 + d / 2 + .01, .03, zc, std({ color: 0xd8d5cd }));
   box(d, h - .06, w, x0 + d / 2, .06 + (h - .06) / 2, zc, body);
   for (const sz of [-1, 1]) { box(.016, h - .09, w / 2 - .006, x0 - .008, .075 + (h - .09) / 2, zc + sz * w / 4, front); box(.022, .22, .014, x0 - .026, .7, zc + sz * .04, M.inox); }
-  box(.2, .03, .3, x0 + d / 2, h + .015, zc - .15, std({ color: 0xb98f62, roughness: .6 }));       // 위에 올려둔 트레이
+  // 위: 사진 액자 3개 (현관 쪽을 바라봄) — 세로 · 가로 · 세로
+  photoFrame('assets/photo4.jpg', .13, .195, x0 + d / 2 - .02, h, zc - .27, .1); photoFrame('assets/photo5.jpg', .225, .15, x0 + d / 2 - .02, h, zc - .01, 0); photoFrame('assets/photo6.jpg', .13, .195, x0 + d / 2 - .02, h, zc + .26, -.1);
   blockCollider(x0 - .016, 1.3, x0 + d, 1.3 + w);
 }
 { // 틈새 선반 앞 우산꽂이 (지름 22 × 높이 50 cm) + 우산 3개
