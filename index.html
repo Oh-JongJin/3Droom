@@ -49,6 +49,8 @@
   #spell2 { bottom:330px; background:rgba(14,36,22,.9); border-color:rgba(120,255,150,.6); box-shadow:0 0 16px rgba(80,255,120,.7); }
   #spell2:hover { background:rgba(22,56,34,.94); }
   #spell:hover { background:rgba(36,50,84,.92); }
+  #flash { position:fixed; inset:0; pointer-events:none; opacity:0; mix-blend-mode:screen;
+    background:radial-gradient(circle at 50% 50%, rgba(150,255,170,.95), rgba(20,210,70,.6)); }
   .touch-only { display:none; }
   @media (pointer:coarse) { .touch-only { display:block; } .mouse-only { display:none; }
     #map canvas { width:143px; height:120px; } #door { bottom:160px; } #spell { bottom:212px; } #spell2 { bottom:290px; } #hint { bottom:150px; } }
@@ -69,6 +71,7 @@
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
 </div>
+<div id="flash"></div>
 <div id="aim"></div>
 <button id="spell" class="panel skill" aria-label="익스펙토 페트로눔" title="익스펙토 페트로눔">
   <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke-linecap="round">
@@ -1075,17 +1078,46 @@ const sLight = new THREE.PointLight(0xcfe8ff, 0, 7, 1.4);
 spell.g.add(sHalo, ...sRings, sCore, sLight); spell.g.visible = false; scene.add(spell.g);
 const wisps = Array.from({ length: 40 }, () => { const s = new THREE.Sprite(glowMat(glowTex, .5)); s.visible = false; scene.add(s); return { s, life: 0, v: new THREE.Vector3() }; });
 let wispI = 0;
-// 초록 섬광: 빠르게 날아가는 초록빛 줄기 (벽에 닿으면 번쩍하고 사라짐)
-const bolt = { g: new THREE.Group(), t: -1, burst: -1, dist: 0, dir: new THREE.Vector3() };
-const beamMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
-const bBeam = new THREE.Group();
-{ const a = new THREE.Mesh(new THREE.CylinderGeometry(.012, .02, 1.1, 10), beamMat(0xe6ffe9, 1)), b = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, 1.1, 10), beamMat(0x2dff5e, .45));
-  a.position.y = b.position.y = -.55; bBeam.add(a, b); }
-const bHead = new THREE.Sprite(glowMat(glowTex, 1)), bHalo = new THREE.Sprite(glowMat(glowTex, .6)); bHead.material.color.set(0x9dffb0); bHalo.material.color.set(0x22ff55);
-const bLight = new THREE.PointLight(0x35ff66, 0, 7, 1.4);
-bolt.g.add(bBeam, bHalo, bHead, bLight); bolt.g.visible = false; scene.add(bolt.g);
+// 초록 번개: 지팡이 끝에서 맞은 벽까지 지지직거리며 이어지는 번개 줄기 (매 순간 모양이 바뀌고 가지가 튄다)
+const bolt = { g: new THREE.Group(), t: -1, regen: 0, fl: 1, end: new THREE.Vector3() };
+const beamMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const MAXQ = 220;
+const ribbon = (c) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXQ * 18), 3));
+  const m = new THREE.Mesh(geo, beamMat(c, 1)); m.frustumCulled = false; bolt.g.add(m); return m; };
+const bGlow = ribbon(0x18ff50), bMid = ribbon(0x7dffa0), bCore = ribbon(0xf2fff4);
+const bHead = new THREE.Sprite(glowMat(glowTex, 1)), bHalo = new THREE.Sprite(glowMat(glowTex, .7)); bHead.material.color.set(0xb8ffc6); bHalo.material.color.set(0x22ff55);
+const bLight = new THREE.PointLight(0x35ff66, 0, 9, 1.2);
+bolt.g.add(bHalo, bHead, bLight); bolt.g.visible = false; scene.add(bolt.g);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Vector3();
+function buildBolt(from, to) {
+  const segs = [];                                             // [a, b, 굵기 배율]
+  const jag = (p0, p1, amp, w, depth) => {
+    const len = p0.distanceTo(p1), n = Math.max(3, Math.ceil(len / .16)); let prev = p0.clone();
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, q = p0.clone().lerp(p1, t), env = Math.sin(Math.PI * t) * .85 + .15;
+      if (i < n) q.add(new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(amp * 2 * env));
+      segs.push([prev, q, w]);
+      if (depth < 2 && i < n && Math.random() < (depth ? .18 : .34)) {   // 옆으로 튀는 가지
+        const dir = p1.clone().sub(p0).normalize().add(new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(1.7)).normalize();
+        jag(q, q.clone().addScaledVector(dir, .25 + Math.random() * .7), amp * .7, w * .5, depth + 1);
+      }
+      prev = q;
+    }
+  };
+  jag(from, to, .11, 1, 0); jag(from, to, .2, .45, 1);            // 굵은 줄기 + 주위를 감는 가는 줄기
+  const n = Math.min(MAXQ, segs.length);
+  for (const [mesh, w] of [[bGlow, .075], [bMid, .028], [bCore, .01]]) {
+    const arr = mesh.geometry.attributes.position.array;
+    for (let i = 0; i < n; i++) {
+      const [a, b, k] = segs[i]; _d.subVectors(b, a); _c.subVectors(walkCam.position, a); _s.crossVectors(_d, _c).normalize().multiplyScalar(w * k);
+      const v = [a.x - _s.x, a.y - _s.y, a.z - _s.z, a.x + _s.x, a.y + _s.y, a.z + _s.z, b.x + _s.x, b.y + _s.y, b.z + _s.z, a.x - _s.x, a.y - _s.y, a.z - _s.z, b.x + _s.x, b.y + _s.y, b.z + _s.z, b.x - _s.x, b.y - _s.y, b.z - _s.z];
+      arr.set(v, i * 18);
+    }
+    mesh.geometry.setDrawRange(0, n * 6); mesh.geometry.attributes.position.needsUpdate = true;
+  }
+}
 function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
-function castSpell(kind) { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; if (kind) wand.kind = kind; wand.cast = 0; wand.fire = .2; wand.cd = wand.kind === 'green' ? 1.4 : 2.2;
+function castSpell(kind) { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; if (kind) wand.kind = kind; wand.cast = 0; wand.fire = .2; wand.cd = wand.kind === 'green' ? 1.9 : 2.2;
   wandTip.material.color.set(wand.kind === 'green' ? 0x55ff7a : 0xffffff); }
 function spellHit(p) {
   if (p.y < .12 || p.y > H - .12) return true;
@@ -1109,25 +1141,32 @@ function updateWand(dt, now) {
   wandTip.scale.setScalar(charge * (.1 + .02 * Math.sin(now / 30)));
   if (wand.fire >= 0 && (wand.fire -= dt) < 0) {          // 발사: 지팡이 끝 근처에서 시선 방향으로
     const cp = Math.cos(player.pitch); spell.dir.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
-    const o = wand.kind === 'green' ? bolt : spell; o.dir.copy(spell.dir);
-    o.g.position.set(player.x + Math.cos(player.yaw) * .07, player.eye - .07, player.z - Math.sin(player.yaw) * .07).addScaledVector(o.dir, .5);
-    o.t = 0; o.burst = -1; o.dist = 0; o.g.visible = true;
-    if (o === bolt) bBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), o.dir);
+    const tip = _a.set(player.x + Math.cos(player.yaw) * .07, player.eye - .07, player.z - Math.sin(player.yaw) * .07).addScaledVector(spell.dir, .5);
+    if (wand.kind === 'green') {                          // 번개: 시선 방향으로 벽에 닿는 지점을 먼저 찾는다
+      const p = tip.clone(); for (let d = 0; d < 12 && !spellHit(p); d += .06) p.addScaledVector(spell.dir, .06);
+      bolt.end.copy(p).addScaledVector(spell.dir, -.08); bolt.t = 0; bolt.regen = 0; bolt.g.visible = true;
+    } else { spell.g.position.copy(tip); spell.t = 0; spell.burst = -1; spell.dist = 0; spell.g.visible = true; }
   }
   if (bolt.t >= 0) {
-    bolt.t += dt; const fl = 1 + .15 * Math.sin(now / 22); let grow = 1, fade = 1;
-    if (bolt.burst < 0) {
-      for (let n = 0; n < 4 && bolt.burst < 0; n++) {       // 빠르므로 잘게 나눠 이동하며 충돌 검사
-        const step = 15 * dt / 4; bolt.g.position.addScaledVector(bolt.dir, step); bolt.dist += step;
-        if (spellHit(bolt.g.position) || bolt.dist > 12) bolt.burst = 0;
-        const w = wisps[wispI = (wispI + 1) % wisps.length]; w.life = .7; w.s.visible = true; w.s.material.color.set(0x3dff6a);
-        w.s.position.copy(bolt.g.position).addScaledVector(bolt.dir, -Math.random() * .6); w.v.set((Math.random() - .5) * .5, (Math.random() - .5) * .5, (Math.random() - .5) * .5);
+    bolt.t += dt; const T = .85, F = .3, life = bolt.t < T ? 1 : Math.max(0, 1 - (bolt.t - T) / F);
+    if (bolt.t > T + F) { bolt.t = -1; bolt.g.visible = false; $('flash').style.opacity = 0; }
+    else {
+      const cp = Math.cos(player.pitch); _d.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
+      const from = _a.set(player.x + Math.cos(player.yaw) * .1, player.eye - .1, player.z - Math.sin(player.yaw) * .1).addScaledVector(_d, .5).clone();   // 화면의 지팡이 끝 근처
+      const reach = Math.min(1, bolt.t / .06), to = from.clone().lerp(bolt.end, reach);
+      if ((bolt.regen -= dt) <= 0) { bolt.regen = .035; bolt.fl = .55 + Math.random() * .45; buildBolt(from, to); }   // 지지직: 계속 모양을 새로 만든다
+      const k = life * bolt.fl;
+      bCore.material.opacity = k; bMid.material.opacity = .8 * k; bGlow.material.opacity = .5 * k;
+      bHead.position.copy(to); bHalo.position.copy(to); bLight.position.copy(to);
+      bHead.scale.setScalar((.22 + Math.random() * .16) * (.4 + .6 * life)); bHalo.scale.setScalar((.8 + Math.random() * .5) * (.4 + .6 * life));
+      bHead.material.opacity = k; bHalo.material.opacity = .7 * k; bLight.intensity = 5.5 * k;
+      if (reach >= 1 && life === 1) for (let n = 0; n < 3; n++) {     // 맞은 자리에서 튀는 초록 불티
+        const w = wisps[wispI = (wispI + 1) % wisps.length]; w.life = .5 + Math.random() * .4; w.s.visible = true; w.s.material.color.set(0x5dff86);
+        w.s.position.copy(bolt.end); w.v.set(Math.random() - .5, Math.random() - .3, Math.random() - .5).multiplyScalar(3.2);
       }
-      bBeam.scale.y = Math.min(1, bolt.dist / 1.1);
-    } else { bolt.burst += dt; const b = Math.min(1, bolt.burst / .5); grow = 1 + b * 5; fade = (1 - b) * (1 - b); bBeam.scale.y = Math.max(.001, 1 - b * 4); if (b >= 1) { bolt.t = -1; bolt.g.visible = false; } }
-    bBeam.visible = bBeam.scale.y > .01;
-    bHead.scale.setScalar(.22 * grow * fl); bHalo.scale.setScalar(.6 * grow * fl);
-    bHead.material.opacity = fade; bHalo.material.opacity = .6 * fade; bLight.intensity = 2.2 * fade * fl;
+      walkCam.rotation.x += (Math.random() - .5) * .014 * life; walkCam.rotation.y += (Math.random() - .5) * .014 * life;   // 화면 떨림
+      $('flash').style.opacity = (bolt.t < .1 ? .55 : .1 + .1 * bolt.fl) * life;
+    }
   }
   if (spell.t >= 0) {
     spell.t += dt; const k = Math.min(1, spell.t / .6), g = k * k * (3 - 2 * k), fl = 1 + .06 * Math.sin(now / 40);
