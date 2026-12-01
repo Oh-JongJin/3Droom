@@ -841,14 +841,14 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   const tw = .96, th = .555, ty = h + .05 + th / 2;
   const tv = new THREE.Mesh(new THREE.BoxGeometry(tw, th, .03), [M.black, M.black, M.black, M.black, M.black, M.black]); tv.position.set(tx, ty, zc + .04); scene.add(tv);
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(tw - .02, th - .02), new THREE.MeshBasicMaterial({ map: tex })); pic.rotation.y = Math.PI; pic.position.set(tx, ty, zc + .04 - .0155); scene.add(pic);
-  // TV 영상: 기본으로 assets/tv.mp4(30초, 소리 없음)를 반복 재생. T 로 내 기기의 다른 영상을 고르면 그 브라우저에만 저장해 대신 재생 (항상 음소거)
+  // TV 영상: 기본 영상은 assets/tv.mp4(30초, 360p, 소리 없음) — TV를 켜면 반복 재생. T 로 내 기기의 다른 영상을 고르면 그 브라우저에만 저장해 대신 재생 (항상 음소거)
   const video = document.createElement('video'); video.loop = true; video.playsInline = true; video.preload = 'auto'; video.muted = true; video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
   const vtex = new THREE.VideoTexture(video); vtex.colorSpace = THREE.SRGBColorSpace;
-  const offMat = new THREE.MeshBasicMaterial({ color: 0x050607 }), vidMat = new THREE.MeshBasicMaterial({ map: vtex }), tvS = { has: true, on: true };
-  video.src = 'assets/tv.mp4'; pic.material = vidMat; video.play().catch(() => {});
+  const offMat = new THREE.MeshBasicMaterial({ color: 0x050607 }), vidMat = new THREE.MeshBasicMaterial({ map: vtex }), tvS = { has: true, on: false };
+  video.src = 'assets/tv.mp4'; video.preload = 'metadata'; pic.material = offMat;   // 처음에는 꺼진 검은 화면, 상호작용하면 재생
   const idb = () => new Promise((res, rej) => { const q = indexedDB.open('house3d', 1); q.onupgradeneeded = () => q.result.createObjectStore('files'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
   const tryPlay = () => { if (tvS.has && tvS.on && video.paused) video.play().catch(() => {}); };
-  const setTvVideo = (blob, save = true) => { if (video.src.startsWith('blob:')) URL.revokeObjectURL(video.src); video.src = URL.createObjectURL(blob); tvS.has = tvS.on = true; pic.material = vidMat; tryPlay();
+  const setTvVideo = (blob, save = true) => { if (video.src.startsWith('blob:')) URL.revokeObjectURL(video.src); video.src = URL.createObjectURL(blob); if (save) { tvS.on = true; pic.material = vidMat; tryPlay(); }   // 직접 고른 경우에만 바로 켬
     if (save) idb().then(db => db.transaction('files', 'readwrite').objectStore('files').put(blob, 'tv')).catch(() => {}); };
   idb().then(db => { const q = db.transaction('files').objectStore('files').get('tv'); q.onsuccess = () => { if (q.result) setTvVideo(q.result, false); }; }).catch(() => {});   // 지난번에 고른 영상 자동 불러오기
   const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'video/*'; pick.style.display = 'none'; document.body.appendChild(pick);
