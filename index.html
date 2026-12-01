@@ -786,6 +786,24 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   for (const sx of [-1, 1]) { const x = tx + sx * (w / 2 - .12);                                                   // STUBBARP 다리: 양쪽에 앞뒤로 이어진 흰색 다리
     for (const z of [zf + .05, zb - .06]) box(.04, lg, .04, x, lg / 2, z, wh); box(.04, .025, d - .11, x, lg - .0125, zc, wh); }
   cyl(.014, lg, tx, lg / 2, zc, std({ color: 0x9a9b9d, roughness: .5 }), 12);                                      // 가운데 회색 지지 다리
+  // 상호작용(E): 화이트 ↔ 화이트스테인드 오크 무늬 색상 전환 (초록 강조 없음)
+  const oakTex = (seed, rot) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
+    let sd = seed; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const base = g.createLinearGradient(0, 0, 0, 512); base.addColorStop(0, '#dccfba'); base.addColorStop(.5, '#d5c6ae'); base.addColorStop(1, '#dbcdb7'); g.fillStyle = base; g.fillRect(0, 0, 1024, 512);
+    for (let k = 0; k < 9; k++) { g.fillStyle = `rgba(${rn() < .5 ? '255,250,240' : '150,125,95'},${.04 + rn() * .05})`; g.fillRect(0, rn() * 512, 1024, 30 + rn() * 90); }   // 넓은 결 띠(밝고 어두운 줄)
+    for (let k = 0; k < 420; k++) {                                         // 가는 나뭇결: 길게 흐르며 살짝 물결치는 선
+      const y0 = rn() * 512, amp = 1 + rn() * 5, ph = rn() * 6.3, fq = .004 + rn() * .008, dark = rn() < .72;
+      g.strokeStyle = dark ? `rgba(${128 + rn() * 30 | 0},${104 + rn() * 26 | 0},${76 + rn() * 22 | 0},${.06 + rn() * .16})` : `rgba(255,250,238,${.08 + rn() * .14})`; g.lineWidth = .5 + rn() * 1.3;
+      const x0 = rn() * 700 - 100, len = 200 + rn() * 900; g.beginPath(); for (let x = x0; x < x0 + len; x += 12) { const y = y0 + Math.sin(x * fq + ph) * amp + Math.sin(x * fq * 3.1 + ph) * amp * .25; x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
+    for (let k = 0; k < 5; k++) { const cx0 = rn() * 1024, cy0 = 60 + rn() * 390, w0 = 120 + rn() * 160;          // 무늬결(산 모양 아치)
+      for (let r = 0; r < 7; r++) { g.strokeStyle = `rgba(140,112,82,${.05 + rn() * .1})`; g.lineWidth = .8 + rn(); g.beginPath(); g.ellipse(cx0, cy0, w0 * (1 - r * .12), 8 + r * 5, 0, Math.PI * .92, Math.PI * 2.08); g.stroke(); } }
+    for (let k = 0; k < 1600; k++) { g.fillStyle = `rgba(120,96,70,${.05 + rn() * .1})`; g.fillRect(rn() * 1024, rn() * 512, 2 + rn() * 7, .7); }   // 잔 기공
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rot) { t.center.set(.5, .5); t.rotation = Math.PI / 2; } return t; };
+  const legM = wh.clone(); let oak = false;
+  scene.traverse(o => { if (o.isMesh && o.material === wh && o.geometry.parameters?.height === lg) o.material = legM; });   // 다리는 따로(결 방향이 세로)
+  const skins = [[wh, oakTex(7)], [whD, oakTex(23)], [legM, oakTex(41, true)]];
+  const setSkin = () => { for (const [m, t] of skins) { m.map = oak ? t : null; m.color.set(oak ? 0xffffff : (m === whD ? 0xfcfcfa : 0xf7f7f4)); m.roughness = oak ? .62 : .45; m.needsUpdate = true; } edge.color.set(oak ? 0xb9a78c : 0xdedcd6); };
+  doors.push({ action: () => { oak = !oak; setSkin(); }, text: () => `TV장식장 색상 바꾸기 (${oak ? '화이트' : '화이트스테인드 오크'})`, locked: false, x: tx, z: zf, range: 1.3 });
   // TV
   const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d');
   const sky = g.createLinearGradient(0, 0, 0, 270); sky.addColorStop(0, '#27405f'); sky.addColorStop(.6, '#d98a5a'); sky.addColorStop(1, '#f2c98a'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
@@ -1119,6 +1137,7 @@ function standUp() {
 }
 function toggleDoor() {
   const d = nearDoor(); if (!d) return;
+  if (d.action) return d.action();
   if (d.seat) {
     if (player.sit) return standUp();
     let seat = d.seats[0];
@@ -1126,7 +1145,7 @@ function toggleDoor() {
     player.sit = { obj: d, seat }; player.x = seat.at[0]; player.z = seat.at[1]; player.yaw = d.yaw; player.pitch = -.05;
   } else { d.open = !d.open; if (!d.open) collide(player); }
 }
-const actionLabel = (d) => d.seat ? (player.sit ? '일어서기' : '소파에 앉기') : `${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
+const actionLabel = (d) => d.text ? d.text() : d.seat ? (player.sit ? '일어서기' : '소파에 앉기') : `${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
 const GREEN = new THREE.Color(0x16e05a); let hlPrev = null;
 function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석)를 초록색으로 강조
   for (const m of d?.hl ?? []) { m.userData.base ??= m.emissive.clone(); m.emissive.copy(m.userData.base).lerp(GREEN, k); }
@@ -1385,7 +1404,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
 
   for (const d of doors) {
-    if (d.seat) continue;
+    if (d.seat || d.action) continue;
     const target = d.open ? 1 : 0;
     if (d.t !== target) { d.t += Math.sign(target - d.t) * Math.min(Math.abs(target - d.t), dt * 2.5); if (d.parts) for (const q of d.parts) q.pivot.rotation.y = q.angle * d.t; else d.pivot.rotation.y = d.openAngle * d.t; }
   }
