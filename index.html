@@ -640,6 +640,29 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
 }
 addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) 벽에, 옆면은 아래쪽 벽에 붙여 구석에 배치
 
+/* ───────────── 거실: 작은 TV장(120 × 38 × 42 cm) + 43형 TV(약 96 × 55 cm) — 소파 맞은편(방 1 쪽) 벽 ───────────── */
+{
+  const tx = 2.7, zb = 3.6 - T_INT / 2, w = 1.2, d = .38, h = .42, zc = zb - .01 - d / 2, zf = zc - d / 2;
+  const walnut = std({ color: 0x6e4330, roughness: .55 }), dark = std({ color: 0x3e2418, roughness: .7 });
+  for (const x of [-w / 2 + .06, w / 2 - .06]) for (const z of [-d / 2 + .05, d / 2 - .05]) box(.035, .1, .035, tx + x, .05, zc + z, dark);
+  box(w, .025, d, tx, .1125, zc, walnut); box(w, .025, d, tx, h - .0125, zc, walnut);
+  for (const x of [-w / 2 + .0125, 0, w / 2 - .0125]) box(.025, h - .125, d, tx + x, .1 + (h - .1) / 2, zc, walnut);
+  box(w, h - .125, .015, tx, .1 + (h - .1) / 2, zb - .02, dark);
+  box(w / 2 - .03, h - .16, .018, tx + w / 4, .1 + (h - .1) / 2, zf + .009, walnut); box(.1, .012, .012, tx + w / 4, h - .09, zf - .004, dark);   // 오른쪽 문짝
+  box(.3, .05, .22, tx - w / 4 - .05, .15, zc, std({ color: 0x1d1f23, roughness: .5 })); box(.14, .1, .2, tx - .14, .175, zc, std({ color: 0xe8e4da, roughness: .8 }));   // 셋톱박스 · 책
+  // TV
+  const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, 270); sky.addColorStop(0, '#27405f'); sky.addColorStop(.6, '#d98a5a'); sky.addColorStop(1, '#f2c98a'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
+  g.fillStyle = '#f7e2b0'; g.beginPath(); g.arc(330, 165, 26, 0, 7); g.fill();
+  g.fillStyle = '#1c2a33'; g.beginPath(); g.moveTo(0, 270); g.lineTo(0, 190); g.lineTo(110, 130); g.lineTo(200, 185); g.lineTo(290, 150); g.lineTo(400, 200); g.lineTo(480, 170); g.lineTo(480, 270); g.fill();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const tw = .96, th = .555, ty = h + .05 + th / 2;
+  const tv = new THREE.Mesh(new THREE.BoxGeometry(tw, th, .03), [M.black, M.black, M.black, M.black, M.black, M.black]); tv.position.set(tx, ty, zc + .04); scene.add(tv);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(tw - .02, th - .02), new THREE.MeshBasicMaterial({ map: tex })); pic.rotation.y = Math.PI; pic.position.set(tx, ty, zc + .04 - .0155); scene.add(pic);
+  for (const x of [-.3, .3]) { box(.02, .055, .02, tx + x, h + .0275, zc + .04, M.black); box(.03, .008, .2, tx + x, h + .004, zc + .04, M.black); }
+  blockCollider(tx - w / 2, zf, tx + w / 2, zb);
+}
+
 /* ───────────── 방 1: LG 스마트모니터 스윙 AI 라이트 32형(32U501SBWSTD1, 화이트) + 이동식 스윙 스탠드 ─────────────
    화면 32형(대각 80 cm, 16:9 → 약 71 × 40 cm). 스탠드 치수는 제품 페이지에 없어 높이 약 1.25 m로 가정. 침대 발치에서 머리맡을 향함 */
 {
