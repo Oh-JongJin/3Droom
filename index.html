@@ -434,6 +434,9 @@ wall([4.5, 4.2], [7.2, 4.2], T_INT, M.wall, M.wall, [DOOR(.16, .95, 'a', 'R')]);
 wall([7.2, 4.2], [8.7, 4.2], T_INT, M.bath, M.wall, [DOOR(.26, .94, 'a', 'L')]);               // 욕실문 (주방 쪽으로 열림)
 wall([7.2, 4.2], [7.2, 7.2], T_INT, M.wall, M.bath);
 box(.68, .1, .15, 7.8, .05, 4.2, std({ color: 0xdcdcd8, roughness: .8 })); for (let k = 0; k < 6; k++) box(.002, .05, .004, 7.48 + k * .125, .03, 4.2 - .076, std({ color: 0xb4b4b0 }));   // 욕실 문턱 (높이 약 10 cm, 흰 페인트 벽돌)
+box(.68, .1, .15, .44, .05, 3.6, std({ color: 0xdcdcd8, roughness: .8 }));                                       // 세탁실 문턱 (욕실과 같은 높이, 약 10 cm)
+{ const sill = std({ color: 0xf2f1ec, roughness: .5 });                                                        // 방 1 · 방 2 문턱 (낮은 흰색 문지방, 약 3.5 cm · 사진 기준)
+  box(.88, .035, .14, 3.91, .0175, 3.6, sill); box(.79, .035, .14, 5.055, .0175, 4.2, sill); }
 
 /* ───────────── 붙박이 설비 ───────────── */
 function box(w, h, d, x, y, z, mat, parent = scene) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; }
