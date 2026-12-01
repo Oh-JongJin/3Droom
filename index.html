@@ -815,27 +815,54 @@ function placed(cx, cz, rot, w, d) {   // 회전된 그룹 + 축 정렬 충돌 �
   blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
   return g;
 }
-function addWardrobe(cx, cz, rot) {      // 100 × 60 × 200 cm 두 짝 여닫이 (E 로 열고 닫기)
-  const w = 1.0, d = .6, h = 2.0, p = .018, y0 = .07, ih = h - y0, g = placed(cx, cz, rot, w, d);
-  const body = std({ color: 0xf1efe9, roughness: .6 }), front = std({ color: 0xfaf9f5, roughness: .45 });
-  box(w, y0, d - .04, 0, y0 / 2, -.02, std({ color: 0xd8d5cd }), g);                     // 걸레받이
-  box(w, ih, p, 0, y0 + ih / 2, -d / 2 + p / 2, body, g);                                // 뒤판
-  for (const sx of [-1, 1]) box(p, ih, d - .03, sx * (w / 2 - p / 2), y0 + ih / 2, -.015, body, g);   // 옆판
-  for (const y of [y0 + p / 2, h - p / 2, 1.72]) box(w - p * 2, p, d - .05, 0, y, -.02, body, g);     // 바닥 · 천판 · 선반
-  const rail = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, w - p * 2, 10), M.inox);
-  rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.63, -.02); g.add(rail);
-  const cols = [0x2f3640, 0xe8e4da, 0x8a9aa8, 0xb9a58c, 0x4a5a6a, 0x6b7a63, 0x9b6f5a, 0xd7cfc2, 0x1f2328];
-  for (let i = 0; i < 9; i++) {                                                          // 걸린 옷
-    const len = .75 + ((i * 37) % 5) * .09, m = new THREE.Mesh(new RoundedBoxGeometry(.05, len, .42, 3, .015), std({ color: cols[(i * 4 + 1) % 9], roughness: 1 }));
-    m.position.set(-.4 + i * .1, 1.6 - len / 2, -.02); g.add(m);
+function addWardrobe(cx, cz, rot, seed = 0) {   // IKEA KLEPPSTAD 클렙스타드 옷장+도어3 (화이트) — 폭 117 · 깊이 55 · 높이 176 cm (E 로 열고 닫기)
+  // 내부 구성은 제품 페이지에 치수가 없어 가정: 왼쪽 2문(폭 약 78 cm) = 모자 선반 + 옷걸이 봉, 오른쪽 1문(폭 약 39 cm) = 선반 5장
+  const w = 1.17, d = .55, h = 1.76, p = .016, y0 = .06, ih = h - y0, dw = w / 3, g = placed(cx, cz, rot, w, d);
+  const body = std({ color: 0xf3f2ee, roughness: .6 }), front = std({ color: 0xfbfbf8, roughness: .45 }), back = std({ color: 0xecebe6, roughness: .8 });
+  const bx = (ww, hh, dd, x, y, z, m) => box(ww, hh, dd, x, y, z, m, g);
+  const soft = (ww, hh, dd, x, y, z, c, r = .012) => { const m = new THREE.Mesh(new RoundedBoxGeometry(ww, hh, dd, 3, Math.min(r, hh / 2.2)), std({ color: c, roughness: 1 })); m.position.set(x, y, z); g.add(m); return m; };
+  bx(w - .004, y0, .016, 0, y0 / 2, d / 2 - .04, body);                                    // 하부 몰딩
+  bx(w - p * 2, ih, .004, 0, y0 + ih / 2, -d / 2 + .006, back);                           // 뒤판(얇은 섬유판)
+  for (const sx of [-1, 1]) bx(p, h, d - .02, sx * (w / 2 - p / 2), h / 2, -.01, body);   // 옆판
+  bx(w - p * 2, p, d - .02, 0, y0 + p / 2, -.01, body); bx(w - p * 2, p, d - .02, 0, h - p / 2, -.01, body);   // 바닥 · 천판
+  const xp = -w / 2 + dw * 2, zi = -.015, di = d - .06;                                    // 칸막이 위치, 내부 중심/깊이
+  bx(p, ih - p * 2, d - .03, xp, y0 + ih / 2, zi, body);
+  const xl = (-w / 2 + p + xp - p / 2) / 2, wl = xp - p / 2 - (-w / 2 + p), xr = (xp + p / 2 + w / 2 - p) / 2, wr = w / 2 - p - (xp + p / 2);
+  // ── 왼쪽 칸: 모자 선반 + 봉 + 옷걸이에 걸린 옷
+  const ys = 1.46; bx(wl, p, di, xl, ys, zi, body);
+  for (const sx of [-1, 1]) bx(.006, .05, .04, xl + sx * (wl / 2 - .003), ys - .065, zi, std({ color: 0xdedcd6, roughness: .5 }));   // 봉 받침
+  { const rail = new THREE.Mesh(new THREE.CylinderGeometry(.0125, .0125, wl, 12), M.inox); rail.rotation.z = Math.PI / 2; rail.position.set(xl, ys - .07, zi); g.add(rail); }
+  const cols = [0x2f3640, 0xe8e4da, 0x8a9aa8, 0xb9a58c, 0x4a5a6a, 0x6b7a63, 0x9b6f5a, 0xd7cfc2, 0x1f2328, 0x7a4a4a, 0xc9b8a0];
+  const hook = new THREE.TorusGeometry(.016, .0022, 6, 12, Math.PI * 1.4), hangerM = std({ color: 0xcfc9bd, roughness: .5 });
+  for (let i = 0; i < 11; i++) {
+    const x = xl - wl / 2 + .05 + i * (wl - .1) / 10, k = (i * 7 + seed * 3) % 11, len = [.62, .7, .95, .58, 1.05, .66, .74, .6, 1.1, .68, .64][k], c = cols[(k + seed) % 11], yt = ys - .07;
+    const hk = new THREE.Mesh(hook, M.inox); hk.rotation.y = Math.PI / 2; hk.position.set(x, yt + .004, zi); g.add(hk);
+    bx(.008, .012, .4, x, yt - .045, zi, hangerM).rotation.x = 0;                           // 옷걸이 어깨
+    soft(.034 + (k % 3) * .008, .09, .42, x, yt - .09, zi, c, .016);                       // 어깨
+    soft(.03 + (k % 3) * .008, len, .36 + (k % 2) * .04, x, yt - .12 - len / 2, zi, c, .014);   // 몸판
+    if (len < .7 && k % 2) for (const sz of [-1, 1]) soft(.028, len * .85, .07, x, yt - .12 - len * .43, zi + sz * .22, c, .012);   // 소매
   }
-  for (const [x, c] of [[-.25, 0xd9d2c4], [.2, 0x8f9aa3]]) { box(.36, .16, .4, x, 1.81, -.03, std({ color: c, roughness: .9 }), g); box(.36, .2, .4, x, y0 + p + .1, -.03, std({ color: c, roughness: .9 }), g); }
-  const parts = [], handleMat = M.inox.clone();
-  for (const sx of [-1, 1]) {                                                            // 문짝 (바깥쪽 경첩)
-    const pivot = new THREE.Group(); pivot.position.set(sx * w / 2, 0, d / 2 - .01); g.add(pivot);
-    box(w / 2 - .006, h - .09, .02, -sx * w / 4, .08 + (h - .09) / 2, 0, front, pivot);
-    box(.014, .28, .025, -sx * (w / 2 - .045), 1.05, .022, handleMat, pivot);
-    parts.push({ pivot, angle: sx * 1.48 });
+  bx(.34, .2, .4, xl - .18, ys + p / 2 + .1, zi, std({ color: 0xd9d2c4, roughness: .9 })); bx(.345, .03, .405, xl - .18, ys + p / 2 + .2, zi, std({ color: 0xcbc3b3, roughness: .9 }));   // 모자 선반: 수납 상자
+  soft(.26, .14, .32, xl + .2, ys + p / 2 + .07, zi, seed ? 0x6b7a63 : 0x8f9aa3, .05);                                             // 가방
+  bx(.3, .12, .36, xl - .2, y0 + p + .06, zi, std({ color: 0xe9e4da, roughness: .9 })); bx(.3, .12, .36, xl - .2, y0 + p + .185, zi, std({ color: 0xb9a58c, roughness: .9 }));   // 바닥: 신발 상자
+  // ── 오른쪽 칸: 선반 5장 + 개어 놓은 옷
+  const stacks = [[0xf2efe6, 0x8a9aa8, 0x2f3640, 0xd7cfc2], [0x4a5a6a, 0x6f8fb0, 0x2c3e5a], [0xe8e4da, 0xc9b8a0, 0x9b6f5a, 0xf4f4f0, 0x6b7a63], [0x1f2328, 0x7a4a4a, 0xd9d2c4], [0xf6f5f1, 0xdfe6ea, 0xf0e6d6, 0xcfd8dc]];
+  const gap = (ih - p * 2) / 6;
+  for (let i = 0; i < 6; i++) {
+    const yb = y0 + p + i * gap; if (i) bx(wr, p, di, xr, yb - p / 2, zi, body);
+    if (i === 0) { bx(wr - .05, gap - .09, di - .08, xr, yb + (gap - .09) / 2, zi, std({ color: 0xb8a58a, roughness: 1 })); bx(.1, .02, .004, xr, yb + gap - .13, zi + di / 2 - .038, std({ color: 0x6e5a44, roughness: .8 })); continue; }   // 맨 아래: 수납 바구니
+    const st = stacks[(i + seed * 2) % 5]; let y = yb;
+    for (let n = 0; n < st.length; n++) { const t = .032 + (n * 5 + i) % 3 * .008; if (y + t > yb + gap - p - .03) break; soft(wr - .07 - (n % 2) * .012, t, di - .16, xr, y + t / 2, zi + .02, st[n], .012); y += t + .001; }
+    if (i === 5) soft(wr - .1, .1, .22, xr, yb + .05, zi, 0xd9cdb8, .04);
+  }
+  // ── 문 3짝: 왼쪽 문은 왼쪽 옆판, 가운데 문은 칸막이, 오른쪽 문은 오른쪽 옆판에 경첩
+  const parts = [], handleMat = std({ color: 0xf0efeb, roughness: .35 });
+  for (const [hxp, dir] of [[-w / 2, 1], [xp, -1], [w / 2, -1]]) {
+    const pivot = new THREE.Group(); pivot.position.set(hxp, 0, d / 2 - .008); g.add(pivot);
+    box(dw - .004, ih - .006, .016, dir * dw / 2, y0 + .003 + (ih - .006) / 2, 0, front, pivot);
+    box(.012, .1, .02, dir * (dw - .028), .95, .017, handleMat, pivot);                     // 작은 흰색 손잡이
+    for (const y of [.25, h - .25]) box(.012, .05, .035, dir * .01, y, -.025, M.inox, pivot);   // 경첩
+    parts.push({ pivot, angle: -dir * 1.5 });
   }
   doors.push({ parts, open: false, t: 0, locked: false, label: '옷장', hl: [handleMat],
     x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
@@ -945,7 +972,7 @@ function addRack(cx, cz, rot, seed, w = 1.2) {    // 대형 옷 행거 (기본 �
 }
 // 방 2: 문 들어가서 오른쪽(방 1 쪽) 벽에 행거 2개, 맞은편(욕실 쪽) 벽에 옷장 2개
 // (방 1 쪽 벽은 열린 방문 뒤로 2.05 m만 남아 행거 폭을 120 → 100 cm로 줄임)
-addWardrobe(7.14 - .3, 5.6, -Math.PI / 2); addWardrobe(7.14 - .3, 6.6, -Math.PI / 2);
+addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 * 1.5 - .01, -Math.PI / 2, 0); addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 / 2, -Math.PI / 2, 1);
 addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.PI / 2, 91, 1.0);
 { // 주방 식탁: 흰색 원형 테이블(지름 100 cm) + 흰색 의자 2개 — 욕실 문 왼쪽 벽 앞
   const tx = 6.45, tz = 3.5, wh = std({ color: 0xfbfbf8, roughness: .35 }), leg = std({ color: 0xe6e4de, roughness: .4 });
