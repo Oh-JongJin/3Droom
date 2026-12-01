@@ -1000,17 +1000,44 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   pool.rotation.x = Math.PI / 2; pool.position.set(lx, H - .006, lz - .25); walkOnly.add(pool);                    // 천장에 비친 빛
   blockCollider(lx - .1, lz - .1, lx + .1, lz + .1);
 }
-{ // 냉장고 왼쪽(창 아래) 주방 수납 선반 (폭 115 × 깊이 40 × 높이 90 cm) + 전자레인지 · 밥솥
-  const wh = std({ color: 0xf4f3ef, roughness: .5 }), x = 9.15 - .01 - .2, z0 = 1.7, w = 1.15, d = .4, zc = z0 + w / 2, h = .9;
-  for (const z of [z0 + .01, z0 + w - .01]) box(d, h, .02, x, h / 2, z, wh);
-  for (const y of [.06, .47, h - .01]) box(d, .02, w - .02, x, y, zc, wh);
-  box(.34, .27, .46, x, h + .135, zc - .28, std({ color: 0x2b2d31, roughness: .4 })); box(.006, .2, .3, x - .172, h + .135, zc - .33, std({ color: 0x0e1013, roughness: .1 }));   // 전자레인지
-  { const m = new THREE.Mesh(new RoundedBoxGeometry(.27, .24, .27, 5, .07), std({ color: 0xf7f7f5, roughness: .3 })); m.position.set(x, h + .12, zc + .32); scene.add(m); box(.02, .05, .12, x - .135, h + .16, zc + .32, std({ color: 0x8a8d91, metalness: .5, roughness: .3 })); }   // 밥솥
-  const cols = [0xd9d2c4, 0xc9a24a, 0x8f9aa3, 0xb85c4a, 0xe8e2d4, 0x7fa37a];
-  for (let i = 0; i < 4; i++) cyl(.05, .16, x, .48 + .08, z0 + .16 + i * .14, std({ color: cols[i], roughness: .5 }), 14);
-  box(.3, .2, .34, x, .58, z0 + .9, std({ color: cols[4], roughness: .9 }));
-  for (const [z, c] of [[.3, 0xb9a58c], [.84, 0xd9d2c4]]) box(.32, .28, .46, x, .07 + .14, z0 + z, std({ color: c, roughness: .9 }));
-  blockCollider(x - d / 2, z0, x + d / 2, z0 + w);
+{ // 냉장고 왼쪽: IKEA JONAXEL 요낙셀 선반유닛 (화이트 스틸) — 폭 80 · 깊이 38 · 높이 160 cm. 선반 4단은 가정. 앞면이 주방 쪽(-x)
+  const wh = std({ color: 0xf5f5f2, roughness: .45, metalness: .1 }), d = .38, w = .8, x = 9.15 - .01 - d / 2, xf = x - d / 2, z1 = 4.1 - .30 - .914 - .02, z0 = z1 - w, zc = (z0 + z1) / 2, h = 1.6;
+  const blk = std({ color: 0x1b1c1f, roughness: .35 }), dk = std({ color: 0x0c0d0f, roughness: .15 }), inox = M.inox;
+  const rbx = (ww, hh, dd, px, py, pz, r, m) => { const q = new THREE.Mesh(new RoundedBoxGeometry(ww, hh, dd, 5, r), m); q.position.set(px, py, pz); scene.add(q); return q; };
+  for (const px of [x - d / 2 + .0125, x + d / 2 - .0125]) for (const pz of [z0 + .0125, z1 - .0125]) { box(.025, h, .025, px, h / 2 + .01, pz, wh); cyl(.012, .012, px, .006, pz, std({ color: 0xdcdcd8 }), 10); }   // 사각 기둥 + 수평 조절발
+  const ys = [.1, .6, 1.1, h];                                                                   // 선반 윗면 높이
+  for (const y of ys) { box(d - .01, .012, w - .01, x, y - .006, zc, wh); for (const pz of [z0 + .012, z1 - .012]) box(d - .05, .03, .012, x, y - .027, pz, wh); for (const px of [xf + .012, x + d / 2 - .012]) box(.012, .03, w - .05, px, y - .027, zc, wh); }
+  // ── 아래 칸: 플라스틱 바구니 2개 (세로 홈 무늬)
+  const bc = document.createElement('canvas'); bc.width = 128; bc.height = 64; const bg = bc.getContext('2d'); bg.fillStyle = '#e9e9e4'; bg.fillRect(0, 0, 128, 64);
+  bg.fillStyle = '#9a9b97'; for (let r = 0; r < 3; r++) for (let c = 0; c < 12; c++) bg.fillRect(6 + c * 10, 9 + r * 17, 5, 12);
+  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+  const bside = std({ map: bt, roughness: .6 }), bplain = std({ color: 0xe9e9e4, roughness: .6 });
+  for (const [sz, cols] of [[-1, [0xd8c7a0, 0x8fa9b8, 0xe6e2d6]], [1, [0x7fa37a, 0xe0d6c2, 0xc9a24a]]]) { const z = zc + sz * .19, y = ys[0];
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.31, .2, .33), [bside, bside, bplain, bplain, bside, bside]); b.position.set(x, y + .1, z); scene.add(b);
+    box(.33, .018, .35, x, y + .2, z, bplain); box(.28, .004, .3, x, y + .211, z, std({ color: 0xbdbdb8, roughness: .9 })); box(.012, .03, .12, xf + .02, y + .165, z, std({ color: 0x8e8f8b }));
+    cols.forEach((c, k) => rbx(.2, .06, .08, x - .02, y + .225, z - .09 + k * .09, .02, std({ color: c, roughness: .9 })));   // 담긴 물건
+  }
+  // ── 2단: 전자레인지 (46 × 27 × 34 cm) + 머그컵
+  { const y = ys[1], z = zc - .14; rbx(.34, .27, .46, x - .005, y + .137, z, .012, blk); box(.004, .2, .3, xf + .012, y + .14, z - .055, dk);
+    box(.006, .23, .018, xf + .01, y + .14, z + .115, inox); box(.004, .24, .095, xf + .012, y + .137, z + .172, std({ color: 0x232529, roughness: .4 }));
+    box(.003, .03, .06, xf + .0095, y + .225, z + .172, std({ color: 0x9fe8c0, emissive: 0x2a8a5a, roughness: .3 })); cyl(.016, .008, xf + .01, y + .15, z + .172, inox, 16).rotation.z = Math.PI / 2;
+    for (const yy of [.07, .1]) box(.003, .012, .06, xf + .0095, y + yy, z + .172, std({ color: 0x55585e }));
+    for (const [k, c] of [[.2, 0xf2efe6], [.3, 0x8fa9b8]]) { cyl(.038, .09, x - .06, y + .045, zc + k, std({ color: c, roughness: .4 }), 18); const hd = new THREE.Mesh(new THREE.TorusGeometry(.024, .006, 6, 12, Math.PI), std({ color: c, roughness: .4 })); hd.rotation.z = -Math.PI / 2; hd.position.set(x - .06, y + .045, zc + k + .038); scene.add(hd); } }
+  // ── 3단: 에어프라이어 + 커피 머신
+  { const y = ys[2], z = zc - .2;                                                                // 에어프라이어 (27 × 32 × 30 cm)
+    rbx(.3, .32, .27, x, y + .16, z, .06, blk); rbx(.03, .15, .22, xf + .045, y + .1, z, .012, std({ color: 0x25272b, roughness: .3 }));   // 바스켓 앞판
+    rbx(.07, .03, .05, xf + .005, y + .13, z, .012, std({ color: 0x101113, roughness: .5 })); box(.004, .05, .12, xf + .046, y + .245, z, dk);   // 손잡이 · 조작 패널
+    for (const k of [-.035, 0, .035]) box(.003, .008, .014, xf + .0435, y + .245, z + k, std({ color: 0xff9a3c, emissive: 0xb8601a })); cyl(.11, .012, x, y + .322, z, std({ color: 0x232529, roughness: .4 }), 28); }
+  { const y = ys[2], z = zc + .2, sv = std({ color: 0xc9ccd0, roughness: .25, metalness: .7 });      // 커피 머신 (20 × 32 × 30 cm)
+    rbx(.26, .32, .2, x + .02, y + .16, z, .02, sv); rbx(.1, .06, .2, x - .14, y + .29, z, .015, blk); box(.12, .012, .18, x - .12, y + .028, z, std({ color: 0x2a2c30, roughness: .4, metalness: .5 }));   // 본체 · 추출부 · 물받이
+    box(.12, .022, .19, x - .12, y + .011, z, blk); cyl(.012, .03, x - .14, y + .245, z, inox, 12); box(.1, .3, .16, x + .1, y + .2, z, std({ color: 0xbfd6e2, roughness: .05, transparent: true, opacity: .45 }));   // 추출구 · 물통
+    cyl(.02, .01, xf + .06, y + .3, z - .05, dk, 14).rotation.z = Math.PI / 2; cyl(.02, .01, xf + .06, y + .3, z + .05, dk, 14).rotation.z = Math.PI / 2;
+    cyl(.032, .065, x - .12, y + .067, z, std({ color: 0xfafafa, roughness: .3 }), 18); cyl(.027, .004, x - .12, y + .098, z, std({ color: 0x3a2416, roughness: .4 }), 18); }
+  // ── 맨 위: 보관 용기 · 상자
+  const cols = [0xd9d2c4, 0xc9a24a, 0x8f9aa3, 0xb85c4a];
+  for (let i = 0; i < 4; i++) { cyl(.045, .15, x, h + .075, z0 + .12 + i * .11, std({ color: 0xe8eef0, roughness: .1, transparent: true, opacity: .55 }), 16); cyl(.04, .1, x, h + .055, z0 + .12 + i * .11, std({ color: cols[i], roughness: .8 }), 14); cyl(.047, .015, x, h + .157, z0 + .12 + i * .11, std({ color: 0xb9a58c, roughness: .6 }), 16); }
+  box(.26, .14, .2, x, h + .07, z1 - .14, std({ color: 0xe8e2d4, roughness: .9 }));
+  blockCollider(x - d / 2, z0, x + d / 2, z1);
 }
 
 /* ───────────── 이동 / 충돌 ───────────── */
