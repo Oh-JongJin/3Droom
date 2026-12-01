@@ -849,7 +849,7 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   const tryPlay = () => { if (tvS.has && tvS.on && video.paused) video.play().catch(() => {}); };
   indexedDB.deleteDatabase?.('house3d');   // 예전에 기기에서 골라 저장해 둔 영상이 있으면 지움 — 항상 기본 영상만 재생
   addEventListener('pointerdown', tryPlay); addEventListener('keydown', tryPlay);   // 재생이 막힌 경우 다음 조작 때 다시 시도
-  doors.push({ action: () => { tvS.on = !tvS.on; if (tvS.on) { try { video.currentTime = 0; } catch (e) {} pic.material = vidMat; tryPlay(); }   // 켤 때마다 처음부터 else { video.pause(); pic.material = offMat; } },
+  doors.push({ action: () => { tvS.on = !tvS.on; if (tvS.on) { try { video.currentTime = 0; } catch (e) {} pic.material = vidMat; tryPlay(); } else { video.pause(); pic.material = offMat; } },
     text: () => tvS.on ? 'TV 끄기' : 'TV 켜기', locked: false, x: tx, y: ty, z: zc, range: 2.2, aim: .6, front: [0, -1] });
   for (const x of [-.3, .3]) { box(.02, .055, .02, tx + x, h + .0275, zc + .04, M.black); box(.03, .008, .2, tx + x, h + .004, zc + .04, M.black); }
   blockCollider(tx - w / 2, zf, tx + w / 2, zb);
