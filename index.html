@@ -107,7 +107,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>T</kbd> TV 영상 고르기 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <button id="start">들어가기</button>
@@ -841,6 +841,22 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   const tw = .96, th = .555, ty = h + .05 + th / 2;
   const tv = new THREE.Mesh(new THREE.BoxGeometry(tw, th, .03), [M.black, M.black, M.black, M.black, M.black, M.black]); tv.position.set(tx, ty, zc + .04); scene.add(tv);
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(tw - .02, th - .02), new THREE.MeshBasicMaterial({ map: tex })); pic.rotation.y = Math.PI; pic.position.set(tx, ty, zc + .04 - .0155); scene.add(pic);
+  // TV 영상: 내 기기에서 고른 영상 파일을 화면에 계속 재생 (파일은 서버에 올라가지 않고 이 브라우저 안에만 저장됨)
+  const video = document.createElement('video'); video.loop = true; video.playsInline = true; video.preload = 'auto';
+  const vtex = new THREE.VideoTexture(video); vtex.colorSpace = THREE.SRGBColorSpace;
+  const offMat = new THREE.MeshBasicMaterial({ color: 0x050607 }), vidMat = new THREE.MeshBasicMaterial({ map: vtex }), tvS = { has: false, on: false };
+  const idb = () => new Promise((res, rej) => { const q = indexedDB.open('house3d', 1); q.onupgradeneeded = () => q.result.createObjectStore('files'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const tryPlay = () => { if (tvS.has && tvS.on && video.paused) video.play().catch(() => {}); };
+  const setTvVideo = (blob, save = true) => { if (video.src) URL.revokeObjectURL(video.src); video.src = URL.createObjectURL(blob); tvS.has = tvS.on = true; pic.material = vidMat; tryPlay();
+    if (save) idb().then(db => db.transaction('files', 'readwrite').objectStore('files').put(blob, 'tv')).catch(() => {}); };
+  idb().then(db => { const q = db.transaction('files').objectStore('files').get('tv'); q.onsuccess = () => { if (q.result) setTvVideo(q.result, false); }; }).catch(() => {});   // 지난번에 고른 영상 자동 불러오기
+  const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'video/*'; pick.style.display = 'none'; document.body.appendChild(pick);
+  pick.onchange = () => { if (pick.files[0]) setTvVideo(pick.files[0]); pick.value = ''; };
+  addEventListener('pointerdown', tryPlay); addEventListener('keydown', (e) => { tryPlay(); if (e.code === 'KeyT' && !e.repeat) pick.click(); });   // 브라우저 정책상 첫 조작 뒤에 소리와 함께 재생 · T = 다른 영상 고르기
+  doors.push({ action: () => { if (!tvS.has) return pick.click(); tvS.on = !tvS.on; if (tvS.on) { pic.material = vidMat; tryPlay(); } else { video.pause(); pic.material = offMat; } },
+    text: () => tvS.has ? (tvS.on ? 'TV 끄기' : 'TV 켜기') : 'TV 영상 고르기', locked: false, x: tx, y: ty, z: zc, range: 2.2, aim: .6, front: [0, -1] });
+  env.setTv = setTvVideo;
+  env.tvVolume = () => { if (!tvS.has) return; const d = Math.hypot(player.x - tx, player.z - zc); video.volume = Math.max(0, Math.min(1, 1.15 - d / 5)) * (mode === 'walk' ? 1 : .35); };   // 멀어질수록 소리가 작아짐
   for (const x of [-.3, .3]) { box(.02, .055, .02, tx + x, h + .0275, zc + .04, M.black); box(.03, .008, .2, tx + x, h + .004, zc + .04, M.black); }
   blockCollider(tx - w / 2, zf, tx + w / 2, zb);
 }
@@ -1694,11 +1710,12 @@ function frame(now) {
     $('where').querySelector('small').textContent = mode === 'orbit' ? '드래그 회전 · 휠/핀치 확대' : (r?.size ?? '');
     for (const b of $('rooms').children) b.classList.toggle('on', b.dataset.id === id);
   }
+  env.tvVolume?.();
   drawMap();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__house = { player, teleport, setMode, doors, toggleWand, castSpell, toggleNight };
+window.__house = { player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
 </script>
 </body>
 </html>
