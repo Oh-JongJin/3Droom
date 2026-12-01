@@ -1018,6 +1018,32 @@ function addWardrobe(cx, cz, rot, seed = 0) {   // IKEA KLEPPSTAD 클렙스타�
     for (let n = 0; n < st.length; n++) { const t = .032 + (n * 5 + i) % 3 * .008; if (y + t > yb + gap - p - .03) break; soft(wr - .07 - (n % 2) * .012, t, di - .16, xr, y + t / 2, zi + .02, st[n], .012); y += t + .001; }
     if (i === 5) soft(wr - .1, .1, .22, xr, yb + .05, zi, 0xd9cdb8, .04);
   }
+  // ── 옷장 위 (천장까지 54 cm): 한쪽은 짐을 담은 바구니, 다른 쪽은 눕혀 쌓은 캐리어 2개
+  if (!seed) {
+    const wc = document.createElement('canvas'); wc.width = 128; wc.height = 64; const wg = wc.getContext('2d'); wg.fillStyle = '#b89668'; wg.fillRect(0, 0, 128, 64);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) { wg.fillStyle = (r + c) % 2 ? '#c9a878' : '#a5814f'; wg.fillRect(c * 8 + (r % 2 ? 4 : 0) - 4, r * 8, 7, 7); wg.fillStyle = 'rgba(70,48,24,.35)'; wg.fillRect(c * 8 + (r % 2 ? 4 : 0) - 4, r * 8 + 6, 7, 2); }
+    const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(2, 2);
+    const weave = std({ map: wt, roughness: .9 }), rimM = std({ color: 0x9a7848, roughness: .8 });
+    const basket = (x, bw, bh, bd, stuff) => { const m = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bd, 3, .02), weave); m.position.set(x, h + bh / 2, -.02); g.add(m);
+      bx(bw + .012, .022, bd + .012, x, h + bh - .008, -.02, rimM); for (const sz of [-1, 1]) { const hd = new THREE.Mesh(new THREE.TorusGeometry(.04, .007, 6, 14, Math.PI), rimM); hd.position.set(x, h + bh - .01, -.02 + sz * (bd / 2 + .004)); g.add(hd); }
+      stuff.forEach(([c, hh, ox], k) => soft(bw - .06 - k * .03, hh, bd - .07, x + (ox || 0), h + bh + hh / 2 - .02 + stuff.slice(0, k).reduce((q, v) => q + v[1] - .01, 0), -.02, c, .03)); };
+    basket(-.39, .36, .26, .42, [[0xe8e2d4, .07], [0x8a9aa8, .06, .01], [0xd9c7a8, .05, -.01]]);   // 개어 넣은 이불 · 담요
+    basket(-.01, .36, .22, .42, [[0x6b7a63, .08], [0xf2efe6, .06, .015]]);
+    basket(.385, .36, .3, .42, [[0xc9a0a0, .06], [0xf4f1ea, .07, -.01]]);
+    for (const [bxp, t] of [[-.39, 1], [.385, 0]]) bx(.07, .045, .003, bxp, h + .14 + t * .02, .192, std({ color: 0xf6f3ea, roughness: .8 }));   // 이름표
+  } else {
+    const case_ = (len, th, wd, y, col, zc_, rotY) => { const cg = new THREE.Group(); cg.position.set(.02, y, zc_); cg.rotation.y = rotY; g.add(cg);
+      const shell = std({ color: col, roughness: .38, metalness: .15 }), dark = std({ color: 0x17181b, roughness: .6 }), al = std({ color: 0xb9bcc1, roughness: .3, metalness: .7 });
+      const b = new THREE.Mesh(new RoundedBoxGeometry(len, th, wd, 5, .035), shell); b.position.y = th / 2; cg.add(b);
+      box(len - .05, .008, wd + .004, 0, th / 2, 0, dark, cg); box(len + .004, .008, wd - .05, 0, th / 2, 0, dark, cg);                               // 가운데 지퍼 선
+      for (let k = -3; k <= 3; k++) { box(len - .12, .006, .012, 0, th + .001, k * wd / 8.5, std({ color: col, roughness: .3, metalness: .2 }), cg); }   // 윗면 세로 골
+      for (const sz of [-1, 1]) for (const yy of [.045, th - .045]) { const wl = new THREE.Mesh(new THREE.CylinderGeometry(.027, .027, .03, 14), dark); wl.rotation.x = Math.PI / 2; wl.position.set(-len / 2 - .022, yy, sz * (wd / 2 - .06)); cg.add(wl); box(.03, .03, .04, -len / 2 - .006, yy, sz * (wd / 2 - .06), dark, cg); }   // 바퀴 4개
+      box(.012, .02, .17, len / 2 + .004, th - .05, 0, dark, cg); box(.03, .012, .012, len / 2 + .012, th - .05, -.07, al, cg); box(.03, .012, .012, len / 2 + .012, th - .05, .07, al, cg);   // 위쪽 손잡이 · 인출 손잡이 자리
+      box(.16, .022, .014, 0, th / 2 + .035, wd / 2 + .008, dark, cg); for (const sx of [-1, 1]) box(.018, .03, .01, sx * .08, th / 2 + .03, wd / 2 + .004, dark, cg);                                   // 옆 손잡이
+      box(.05, .028, .006, len / 4, th / 2 - .04, wd / 2 + .002, al, cg); };                                                                           // 잠금장치
+    case_(.74, .28, .49, h, 0x2f3d55, -.02, .03);        // 아래: 큰 캐리어 (28형, 74 × 49 × 28 cm)
+    case_(.64, .24, .43, h + .28, 0xcfc8b8, -.03, -.06);  // 위: 보통 캐리어 (24형, 64 × 43 × 24 cm)
+  }
   // ── 문 3짝: 왼쪽 문은 왼쪽 옆판, 가운데 문은 칸막이, 오른쪽 문은 오른쪽 옆판에 경첩
   const parts = [], handleMat = std({ color: 0xf0efeb, roughness: .35 });
   for (const [hxp, dir] of [[-w / 2, 1], [xp, -1], [w / 2, -1]]) {
