@@ -703,27 +703,59 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   blockCollider(sx0, .1, sx0 + sw, .11 + sd);
 }
 
-/* ───────────── 가구: 퀸 사이즈 침대 (매트리스 150 × 200 cm) — 머리맡이 +x 방향 ───────────── */
+/* ───────────── 가구: 퀸 사이즈 침대 (매트리스 150 × 200 cm) — 머리맡이 +x 방향
+   프레임(사진 참고, 치수 가정): 월넛색 수납 헤드보드(깊이 25 · 높이 100 cm, 세로살 미닫이 + 가운데 조명 선반) + 낮은 평상형 프레임 + 옆면 서랍 3칸 ───────────── */
 function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿는 벽면 위의 점, rot = 머리 방향 회전
-  const L = 2.1, Wd = 1.6, dx = Math.cos(rot), dz = -Math.sin(rot);
-  const cx = headX - dx * (.05 + L / 2), cz = headZ - dz * (.05 + L / 2);
+  const HB = .25, Wd = 1.56, FH = .27, dx = Math.cos(rot), dz = -Math.sin(rot);
+  const cx = headX - dx * (HB + 1.025), cz = headZ - dz * (HB + 1.025);      // 그룹 원점 = 매트리스 중심
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
-  const wood = std({ color: 0xb98f62, roughness: .6 }), linen = std({ color: 0xf4f2ec, roughness: 1 }),
-    duvet = std({ color: 0xd9d4c8, roughness: 1 });
+  const wood = std({ color: 0x7c4f31, roughness: .55 }), woodD = std({ color: 0x5f3b24, roughness: .6 }), woodL = std({ color: 0x8a5a39, roughness: .55 }),
+    linen = std({ color: 0xf6f5f1, roughness: 1 }), duvet = std({ color: 0xfbfaf7, roughness: 1 }), throwM = std({ color: 0xcfc3b0, roughness: 1 }), cap = std({ color: 0xe6dccb, roughness: .5 });
   const rb = (w, h, d, x, y, z, r, mat) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), mat); m.position.set(x, y, z); g.add(m); return m; };
-  rb(.05, 1.0, Wd, L / 2 + .025, .5, 0, .015, wood);                       // 헤드보드
-  rb(L, .18, Wd, 0, .21, 0, .015, wood);                                   // 프레임
-  for (const x of [-L / 2 + .08, L / 2 - .08]) for (const z of [-Wd / 2 + .08, Wd / 2 - .08]) box(.06, .12, .06, x, .06, z, wood, g);
-  rb(2.0, .25, 1.5, 0, .425, 0, .07, linen);                               // 매트리스
-  rb(1.4, .1, 1.58, -.32, .57, 0, .05, duvet);                             // 이불
-  rb(.14, .11, 1.58, .42, .575, 0, .05, linen);                            // 접힌 이불 깃
-  for (const z of [-.37, .37]) rb(.4, .13, .6, .74, .6, z, .06, linen).rotation.z = .12;   // 베개 (국내 일반 규격 40 × 60 cm)
+  const bx = (w, h, d, x, y, z, mat) => box(w, h, d, x, y, z, mat, g);
+  // ── 평상형 프레임: 발치판 · 옆판 · 상판
+  bx(2.03, .02, Wd - .04, 0, FH - .01, 0, woodD);
+  bx(.022, FH, Wd, -1.014, FH / 2, 0, wood);                                                    // 발치판
+  bx(2.03, FH, .022, 0, FH / 2, Wd / 2 - .011, wood);                                          // 벽 쪽 옆판
+  bx(2.03, .045, .022, 0, FH - .0225, -Wd / 2 + .011, wood); bx(2.03, .03, .02, 0, .015, -Wd / 2 + .03, woodD);   // 방 쪽: 윗띠 + 걸레받이
+  for (let i = 0; i < 3; i++) { const x = -.99 + .335 + i * .665;                                // 방 쪽 옆면 서랍 3칸 (홈 손잡이)
+    bx(.655, FH - .085, .02, x, .035 + (FH - .085) / 2, -Wd / 2 + .01, woodL); bx(.2, .012, .006, x, FH - .062, -Wd / 2 - .001, woodD); }
+  for (const z of [-Wd / 2 + .09, Wd / 2 - .09]) for (const y of [.06, FH - .06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .004, 12), cap); c.rotation.z = Math.PI / 2; c.position.set(-1.026, y, z); g.add(c); }   // 발치판 볼트 캡
+  // ── 수납 헤드보드: x 1.015 ~ 1.265
+  const hx0 = 1.015, hc = hx0 + HB / 2, H1 = 1.0, sh0 = .72, sh1 = .95;                         // 선반 바닥 · 윗판 높이
+  bx(.018, H1, Wd, hx0 + HB - .009, H1 / 2, 0, woodD);                                         // 뒤판
+  for (const sz of [-1, 1]) bx(HB, H1 + .02, .02, hc, (H1 + .02) / 2, sz * (Wd / 2 - .01), wood);   // 옆판(위로 살짝 올라온 턱)
+  bx(.02, sh0, Wd - .04, hx0 + .01, sh0 / 2, 0, wood);                                         // 베개 뒤 앞판
+  bx(HB - .018, .022, Wd - .04, hc - .009, sh0 + .011, 0, wood); bx(HB - .018, .022, Wd - .04, hc - .009, sh1 + .011, 0, wood);   // 선반 바닥 · 윗판
+  bx(.012, .03, Wd - .04, hx0 + HB - .024, H1 + .005, 0, wood);                                // 윗판 뒤 턱
+  const nicheW = .34, nz = Wd / 2 - .02 - nicheW / 2;
+  for (const sz of [-1, 1]) {                                                                   // 양 끝 세로살(플루트) 미닫이
+    bx(.012, sh1 - sh0 - .022, nicheW, hx0 + .016, (sh0 + sh1) / 2 + .011, sz * nz, woodD);
+    for (let k = 0; k < 15; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.0095, .0095, sh1 - sh0 - .026, 8), woodL); c.position.set(hx0 + .012, (sh0 + sh1) / 2 + .011, sz * nz - nicheW / 2 + .0113 + k * .0227); g.add(c); }
+    bx(HB - .03, sh1 - sh0 - .022, .016, hc - .005, (sh0 + sh1) / 2 + .011, sz * (nz - sz * (nicheW / 2 + .008)), wood);   // 칸막이
+  }
+  const openW = Wd - .04 - 2 * nicheW - .032;                                                   // 가운데 열린 선반 + 간접 조명
+  bx(.004, sh1 - sh0 - .022, openW, hx0 + HB - .02, (sh0 + sh1) / 2 + .011, 0, new THREE.MeshStandardMaterial({ color: 0x8a5a39, roughness: .6, emissive: 0xffb45a, emissiveIntensity: .32 }));
+  bx(.012, .008, openW - .04, hx0 + .05, sh1 - .004, 0, new THREE.MeshBasicMaterial({ color: 0xffe9bd }));
+  bx(HB - .03, .003, openW, hc - .005, sh0 + .0235, 0, new THREE.MeshStandardMaterial({ color: 0x8a5a39, roughness: .6, emissive: 0xffb45a, emissiveIntensity: .18 }));
+  rb(.05, .05, .09, hc, sh0 + .047, .12, .008, std({ color: 0xf2ede2, roughness: .5 })); bx(.002, .03, .06, hc - .026, sh0 + .047, .12, std({ color: 0x2a2520, roughness: .3 }));   // 탁상시계
+  bx(.075, .008, .15, hc, sh0 + .026, -.2, std({ color: 0x1d1f23, roughness: .3 }));              // 휴대폰
+  for (const z of [-Wd / 2 + .12, -Wd / 2 + .24]) {                                             // 윗판 위 작은 화분 2개
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .026, .055, 14), std({ color: 0xf4f1ea, roughness: .6 })); p.position.set(hc, sh1 + .022 + .0275, z); g.add(p);
+    for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.02, 8, 6), std({ color: k % 2 ? 0x4f7a3f : 0x3f6a35, roughness: .8 })); l.scale.set(1, .6, 1.5); l.rotation.y = k * .9; l.position.set(hc + Math.cos(k * .9) * .02, sh1 + .085 + (k % 3) * .012, z + Math.sin(k * .9) * .02); g.add(l); }
+  }
+  // ── 매트리스 · 침구 (흰 이불 + 베이지 러너)
+  rb(2.0, .24, 1.5, 0, FH + .12, 0, .07, linen);
+  rb(1.52, .1, 1.6, -.26, FH + .26, 0, .05, duvet); rb(.2, .2, 1.6, -1.0, FH + .19, 0, .08, duvet);   // 이불(발치로 흘러내림)
+  rb(.12, .11, 1.6, .5, FH + .265, 0, .05, duvet);                                             // 접힌 이불 깃
+  rb(.36, .012, 1.62, -.28, FH + .313, 0, .005, throwM).rotation.y = .04;                      // 베이지 러너
+  for (const z of [-.37, .37]) rb(.4, .13, .6, .78, FH + .3, z, .06, linen).rotation.z = .22;   // 베개 (40 × 60 cm, 헤드보드에 기댐)
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(L + .35, Wd + .3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = .004; g.add(sh);
-  const fl = (L + .05) / 2, fx = headX - dx * fl, fz = headZ - dz * fl;
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3 + .35, Wd + .3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.set(.12, .004, 0); g.add(sh);
+  const fl = (2.05 + HB) / 2, fx = headX - dx * fl, fz = headZ - dz * fl;
   const hx = Math.abs(dx) * fl + Math.abs(dz) * Wd / 2, hz = Math.abs(dz) * fl + Math.abs(dx) * Wd / 2;
   blockCollider(fx - hx, fz - hz, fx + hx, fz + hz);
 }
@@ -755,7 +787,7 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
 /* ───────────── 방 1: LG 스마트모니터 스윙 AI 라이트 32형(32U501SBWSTD1, 화이트) + 이동식 스윙 스탠드 ─────────────
    화면 32형(대각 80 cm, 16:9 → 약 71 × 40 cm). 스탠드 치수는 제품 페이지에 없어 높이 약 1.25 m로 가정. 침대 발치에서 머리맡을 향함 */
 {
-  const px = 1.75, pz = 7.1 - .01 - .8, wh = std({ color: 0xf2f2f0, roughness: .4 });
+  const px = 1.55, pz = 7.1 - .01 - .8, wh = std({ color: 0xf2f2f0, roughness: .4 });
   { const b = new THREE.Mesh(new RoundedBoxGeometry(.44, .03, .44, 4, .014), wh); b.position.set(px + .08, .045, pz); scene.add(b); }
   for (const x of [-.1, .26]) for (const z of [-.18, .18]) { const w = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), M.black); w.position.set(px + x, .022, pz + z); scene.add(w); }
   { const pole = new THREE.Mesh(new RoundedBoxGeometry(.035, 1.2, .075, 4, .012), wh); pole.position.set(px, .06 + .6, pz); scene.add(pole); }
