@@ -673,10 +673,16 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   { const arm = box(.3, .035, .05, px + .13, 1.25, pz, wh); arm.rotation.z = .42; }
   box(.02, .1, .1, px + .265, 1.31, pz, wh);
   const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
-  // 화면: 사용자가 준 이미지(assets/screen.jpg)를 16:9 화면에 꽉 차게(위아래 잘라) 표시
+  // 화면: 사용자가 준 이미지(assets/screen.jpg)를 16:9 화면에 꽉 차게(위아래 잘라) 흐리게 깔고 가운데 일시 정지 아이콘
   g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#0b0d10'; g.fillRect(8, 8, 624, 338);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const img = new Image(); img.onload = () => { const sh = img.width * 338 / 624; g.drawImage(img, 0, Math.min(img.height - sh, img.height * .115), img.width, sh, 8, 8, 624, 338); tex.needsUpdate = true; }; img.src = 'assets/screen.jpg';
+  const img = new Image(); img.onload = () => { const sh = img.width * 338 / 624; g.save(); g.beginPath(); g.rect(8, 8, 624, 338); g.clip(); 
+    const sm = document.createElement('canvas'); sm.width = 208; sm.height = 113; sm.getContext('2d').drawImage(img, 0, Math.min(img.height - sh, img.height * .115), img.width, sh, 0, 0, 208, 113);
+    g.imageSmoothingQuality = 'high'; g.drawImage(sm, 8, 8, 624, 338);   // 살짝 흐리게: 1/3 로 줄였다 다시 키움(사파리는 canvas filter 미지원)
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(8, 8, 624, 338); g.restore();
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(320, 177, 46, 0, 7); g.fill();                                   // 일시 정지 아이콘
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(301, 153, 13, 48); g.fillRect(326, 153, 13, 48);
+    tex.needsUpdate = true; }; img.src = 'assets/screen.jpg';
   const scr = new THREE.Mesh(new THREE.BoxGeometry(.03, .425, .72), [new THREE.MeshBasicMaterial({ map: tex }), wh, wh, wh, wh, wh]); scr.position.set(px + .29, 1.31, pz); scene.add(scr);
   blockCollider(px - .14, pz - .22, px + .3, pz + .22);
 }
