@@ -41,6 +41,9 @@
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
+  #uiToggle { padding:9px 12px; font-weight:600; }
+  body.noui #top > :not(#uiToggle), body.noui #map, body.noui #hint, body.noui #door, body.noui .skill, body.noui #aim { display:none !important; }
+  body.noui #uiToggle { margin-left:auto; opacity:.4; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
     box-shadow:0 0 0 1.5px rgba(0,0,0,.55); pointer-events:none; display:none; }
   .skill { position:fixed; right:22px; bottom:252px; width:64px; height:64px; padding:0; border-radius:50%; line-height:0; display:none;
@@ -70,6 +73,7 @@
   <div id="where" class="panel">현관<small></small></div>
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
+  <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
 </div>
 <div id="flash"></div>
 <div id="aim"></div>
@@ -101,7 +105,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <button id="start">들어가기</button>
@@ -1283,12 +1287,15 @@ function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석
   for (const m of d?.hl ?? []) { m.userData.base ??= m.emissive.clone(); m.emissive.copy(m.userData.base).lerp(GREEN, k); }
 }
 $('door').onclick = toggleDoor;
+function toggleUI() { const off = document.body.classList.toggle('noui'); $('uiToggle').textContent = off ? '👁' : '🙈 UI 끄기'; $('uiToggle').title = off ? '화면 버튼 다시 보기 (단축키 H)' : '화면 버튼 숨기기 (단축키 H)'; }
+$('uiToggle').onclick = (e) => { toggleUI(); e.currentTarget.blur(); };
 
 addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
+  if (e.code === 'KeyH' && !e.repeat) toggleUI();
   if (e.code === 'KeyF' && !e.repeat) castSpell('patronus');
   if (e.code === 'KeyG' && !e.repeat) castSpell('green');
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
