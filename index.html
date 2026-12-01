@@ -41,7 +41,7 @@
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
-  #uiToggle, #night { padding:9px 12px; font-weight:600; }
+  #uiToggle, #night, #lights { padding:9px 12px; font-weight:600; }
   body.noui #top > :not(#uiToggle), body.noui #map, body.noui #hint, body.noui #door, body.noui .skill, body.noui #aim { display:none !important; }
   body.noui #uiToggle { margin-left:auto; opacity:.4; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
@@ -73,6 +73,7 @@
   <div id="where" class="panel">현관<small></small></div>
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
+  <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
 </div>
@@ -106,7 +107,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <button id="start">들어가기</button>
@@ -888,7 +889,7 @@ function photoFrame(src, w, hh, px, y, z, yaw = 0) {
     const rm = rockM.clone(), rock = box(.034, .056, .008, x, y, zw + dir * .011, rm);
     const apply = () => { L.pl.intensity = L.on ? L.base * (env.night ? 1.5 : 1) : 0; L.lamp.material.color.set(L.on ? 0xfffdf2 : 0x8d8d88); rock.rotation.x = (L.on ? -1 : 1) * dir * .16; };
     apply(); env.refresh.push(apply);
-    doors.push({ action: () => { L.on = !L.on; apply(); }, text: () => `${r.name} 전등 ${L.on ? '끄기' : '켜기'}`, locked: false, x, y, z: zw + dir * .01, range: 1.1, hl: [rm], front: [0, dir] });   // 스위치가 달린 쪽에서만 조작
+    doors.push({ action: () => { L.on = !L.on; apply(); syncLightsBtn(); }, text: () => `${r.name} 전등 ${L.on ? '끄기' : '켜기'}`, locked: false, x, y, z: zw + dir * .01, range: 1.1, hl: [rm], front: [0, dir] });   // 스위치가 달린 쪽에서만 조작
   }
 }
 
@@ -1381,6 +1382,12 @@ function toggleNight() {      // 낮: 창으로 햇빛이 들어오는 밝은 �
   $('night').textContent = n ? '☀️ 낮으로' : '🌙 밤으로';
 }
 $('night').onclick = (e) => { toggleNight(); e.currentTarget.blur(); };
+function syncLightsBtn() { $('lights').textContent = ROOMS.some(r => r.light.on) ? '💡 전등 모두 끄기' : '💡 전등 모두 켜기'; }
+function toggleAllLights() {      // 하나라도 켜져 있으면 전부 끄고, 전부 꺼져 있으면 전부 켠다
+  const on = !ROOMS.some(r => r.light.on); for (const r of ROOMS) r.light.on = on;
+  for (const f of env.refresh) f(); syncLightsBtn();
+}
+$('lights').onclick = (e) => { toggleAllLights(); e.currentTarget.blur(); };
 
 addEventListener('keydown', (e) => {
   keys.add(e.code);
@@ -1389,6 +1396,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
   if (e.code === 'KeyH' && !e.repeat) toggleUI();
   if (e.code === 'KeyN' && !e.repeat) toggleNight();
+  if (e.code === 'KeyL' && !e.repeat) toggleAllLights();
   if (e.code === 'KeyF' && !e.repeat) castSpell('patronus');
   if (e.code === 'KeyG' && !e.repeat) castSpell('green');
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
