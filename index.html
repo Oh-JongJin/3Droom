@@ -40,9 +40,15 @@
   #help p { margin:6px 0; font-size:14px; line-height:1.6; }
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
+  #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
+  #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
+    box-shadow:0 0 0 1.5px rgba(0,0,0,.55); pointer-events:none; display:none; }
+  #spell { position:fixed; right:16px; bottom:252px; padding:12px 16px; font-weight:700; display:none;
+    background:rgba(24,34,58,.88); color:#dff1ff; box-shadow:0 0 16px rgba(170,215,255,.7); transition:opacity .2s; }
+  #spell:hover { background:rgba(36,50,84,.92); }
   .touch-only { display:none; }
   @media (pointer:coarse) { .touch-only { display:block; } .mouse-only { display:none; }
-    #map canvas { width:143px; height:120px; } #door { bottom:160px; } #hint { bottom:150px; } }
+    #map canvas { width:143px; height:120px; } #door { bottom:160px; } #spell { bottom:212px; } #hint { bottom:150px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -58,7 +64,10 @@
   <button id="mode">🏠 조감도 보기</button>
   <div id="where" class="panel">현관<small></small></div>
   <div id="rooms" class="panel"></div>
+  <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
 </div>
+<div id="aim"></div>
+<button id="spell" class="panel">✨ 익스펙토 페트로눔</button>
 <div id="hint" class="panel" style="opacity:0"></div>
 <button id="door" class="panel">🚪 문 열기/닫기</button>
 <div id="map" class="panel"><canvas width="380" height="320"></canvas></div>
@@ -934,6 +943,8 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
+  if (e.code === 'KeyQ' && !e.repeat) toggleWand();
+  if (e.code === 'KeyF' && !e.repeat) castSpell();
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -947,6 +958,7 @@ function look(dx, dy, k) {
 }
 canvas.addEventListener('pointerdown', (e) => {
   if (mode !== 'walk') return;
+  if (e.pointerType === 'mouse' && document.pointerLockElement === canvas) castSpell();   // 지팡이를 든 상태에서 클릭 = 마법
   if (e.pointerType === 'touch' && stickId === null && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .4) {
     stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY;
     const s = $('stick'); s.style.display = 'block'; s.style.left = sx0 + 'px'; s.style.top = sy0 + 'px';
@@ -1001,12 +1013,107 @@ $('map').addEventListener('click', (e) => {
   if (roomAt(x, z)) teleport(x, z);
 });
 
+/* ───────────── 이스터 에그: 지팡이 + 수호 마법 ─────────────
+   지팡이는 별도 장면(wandScene)으로 화면 위에 덧그려 벽에 파묻히지 않게 한다.
+   마법: 지팡이 끝에서 은백색 빛이 터져 나와 소용돌이치는 빛의 구체가 앞으로 나아가다 벽에 닿으면 퍼지며 사라진다 */
+const wandScene = new THREE.Scene(), wandCam = new THREE.PerspectiveCamera(50, 1, .01, 5);
+wandScene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.0));
+{ const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(-1, 2, 1.5); wandScene.add(dl); }
+const radial = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [o, col] of stops) gr.addColorStop(o, col); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const glowTex = radial([[0, 'rgba(255,255,255,1)'], [.25, 'rgba(235,246,255,.9)'], [.55, 'rgba(170,215,255,.3)'], [1, 'rgba(150,200,255,0)']]);
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.lineCap = 'round';
+  let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 46; k++) { const r = 62 + rn() * 58, a = rn() * 6.283, len = .5 + rn() * 1.9;   // 소용돌이치는 빛줄기
+    g.strokeStyle = `rgba(${200 + rn() * 55 | 0},${232 + rn() * 23 | 0},255,${.05 + rn() * .2})`; g.lineWidth = 1 + rn() * 5; g.beginPath(); g.arc(128, 128, r, a, a + len); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const glowMat = (map, opacity) => { const m = new THREE.SpriteMaterial({ map, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }); m.userData.o = opacity; return m; };
+
+const wandRig = new THREE.Group(); wandRig.rotation.order = 'YXZ'; wandScene.add(wandRig);
+const wandTip = new THREE.Sprite(glowMat(glowTex, 1));
+{
+  const st = new THREE.Group(); st.rotation.x = -Math.PI / 2; wandRig.add(st);   // 지팡이 축(+y)을 앞쪽(-z)으로
+  const wood = std({ color: 0x4a2f1c, roughness: .55 }), dark = std({ color: 0x2c1a0f, roughness: .5 }), skin = std({ color: 0xe6b996, roughness: .8 }), cloth = std({ color: 0x17181d, roughness: .95 });
+  const seg = (r0, r1, y0, y1, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, 12), m); q.position.y = (y0 + y1) / 2; st.add(q); return q; };
+  seg(.012, .0125, -.045, .075, dark); seg(.0145, .0145, .075, .083, dark); seg(.0145, .0145, -.05, -.043, dark);   // 손잡이
+  seg(.0095, .0035, .083, .36, wood);                                                                           // 가늘어지는 몸통
+  const fist = new THREE.Mesh(new RoundedBoxGeometry(.062, .085, .07, 4, .024), skin); fist.position.set(.004, .012, .012); st.add(fist);
+  const thumb = new THREE.Mesh(new RoundedBoxGeometry(.022, .06, .024, 3, .01), skin); thumb.position.set(-.026, .03, -.022); thumb.rotation.z = -.25; st.add(thumb);
+  for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new RoundedBoxGeometry(.03, .019, .03, 3, .008), skin); f.position.set(-.022, -.02 + i * .021, -.03); st.add(f); }
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.04, .06, .3, 14), cloth); arm.position.set(.035, -.19, .03); arm.rotation.z = .16; st.add(arm);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.043, .043, .025, 14), std({ color: 0x25272e, roughness: .9 })); cuff.position.set(.012, -.045, .028); cuff.rotation.z = .16; st.add(cuff);
+  wandTip.position.y = .365; wandTip.scale.setScalar(0); st.add(wandTip);
+}
+const wand = { out: false, k: 0, cast: -1, cd: 0, fire: -1, hx: .17 };
+const spell = { g: new THREE.Group(), t: -1, burst: -1, dist: 0, dir: new THREE.Vector3() };
+const sCore = new THREE.Sprite(glowMat(glowTex, 1)), sHalo = new THREE.Sprite(glowMat(glowTex, .55));
+const sRings = [.9, .7, .55].map(o => new THREE.Sprite(glowMat(ringTex, o)));
+const sLight = new THREE.PointLight(0xcfe8ff, 0, 7, 1.4);
+spell.g.add(sHalo, ...sRings, sCore, sLight); spell.g.visible = false; scene.add(spell.g);
+const wisps = Array.from({ length: 40 }, () => { const s = new THREE.Sprite(glowMat(glowTex, .5)); s.visible = false; scene.add(s); return { s, life: 0, v: new THREE.Vector3() }; });
+let wispI = 0;
+function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
+function castSpell() { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; wand.cast = 0; wand.fire = .2; wand.cd = 2.2; }
+function spellHit(p) {
+  if (p.y < .12 || p.y > H - .12) return true;
+  for (const c of colliders) {
+    if (c.r < .03 || (c.door && c.door.open)) continue;     // 벽과 닫힌 문에만 부딪힌다 (가구는 통과)
+    const vx = c.bx - c.ax, vz = c.bz - c.az, l2 = vx * vx + vz * vz;
+    let t = l2 ? ((p.x - c.ax) * vx + (p.z - c.az) * vz) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    if (Math.hypot(p.x - c.ax - vx * t, p.z - c.az - vz * t) < c.r + .1) return true;
+  }
+  return false;
+}
+function updateWand(dt, now) {
+  const on = wand.out && mode === 'walk';
+  wand.k += ((on ? 1 : 0) - wand.k) * Math.min(1, dt * 9); wand.cd = Math.max(0, wand.cd - dt);
+  $('aim').style.display = $('spell').style.display = on ? 'block' : 'none'; $('spell').style.opacity = wand.cd > 0 ? .45 : 1;
+  let pulse = 0, charge = 0;
+  if (wand.cast >= 0) { wand.cast += dt; pulse = Math.sin(Math.PI * Math.min(1, wand.cast / .55)); charge = Math.max(0, 1 - wand.cast / .9); if (wand.cast > .9) wand.cast = -1; }
+  const bob = Math.sin(now / 900) * .004, e = 1 - wand.k;
+  wandRig.position.set(wand.hx, -.2 - e * .45 + bob + pulse * .03, -.42 - pulse * .1);
+  wandRig.rotation.set(.34 - e * .9 - pulse * .22, .26 + pulse * .1, 0);
+  wandTip.scale.setScalar(charge * (.1 + .02 * Math.sin(now / 30)));
+  if (wand.fire >= 0 && (wand.fire -= dt) < 0) {          // 발사: 지팡이 끝 근처에서 시선 방향으로
+    const cp = Math.cos(player.pitch); spell.dir.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
+    spell.g.position.set(player.x + Math.cos(player.yaw) * .07, player.eye - .07, player.z - Math.sin(player.yaw) * .07).addScaledVector(spell.dir, .5);
+    spell.t = 0; spell.burst = -1; spell.dist = 0; spell.g.visible = true;
+  }
+  if (spell.t >= 0) {
+    spell.t += dt; const k = Math.min(1, spell.t / .6), g = k * k * (3 - 2 * k), fl = 1 + .06 * Math.sin(now / 40);
+    let grow = 1, fade = 1;
+    if (spell.burst < 0) {
+      const step = (1.2 + 2.4 * g) * dt; spell.g.position.addScaledVector(spell.dir, step); spell.dist += step;
+      if (spellHit(spell.g.position) || spell.dist > 8) spell.burst = 0;
+      for (let n = 0; n < 2; n++) {                       // 뒤로 흩날리는 은빛 안개
+        const w = wisps[wispI = (wispI + 1) % wisps.length]; w.life = 1; w.s.visible = true;
+        w.s.position.copy(spell.g.position).add(new THREE.Vector3((Math.random() - .5) * .5, (Math.random() - .5) * .5, (Math.random() - .5) * .5).multiplyScalar(.3 + g * .7));
+        w.v.set((Math.random() - .5) * .3, .1 + Math.random() * .25, (Math.random() - .5) * .3).addScaledVector(spell.dir, -.4);
+      }
+    } else { spell.burst += dt; const b = Math.min(1, spell.burst / .9); grow = 1 + b * 2.2; fade = (1 - b) * (1 - b); if (b >= 1) { spell.t = -1; spell.g.visible = false; } }
+    const sc = (.07 + .93 * g) * grow * fl;
+    sCore.scale.setScalar(.55 * sc); sHalo.scale.setScalar(1.7 * sc);
+    sRings.forEach((r, i) => { r.scale.setScalar((1.0 + i * .28) * sc); r.material.rotation += dt * (i % 2 ? -1 : 1) * (2.6 - i * .6); });
+    for (const m of [sCore, sHalo, ...sRings]) m.material.opacity = m.material.userData.o * fade;
+    sLight.intensity = 1.5 * g * fade * fl;
+  }
+  for (const w of wisps) if (w.life > 0) {
+    w.life -= dt * 1.3; w.s.position.addScaledVector(w.v, dt); w.s.material.opacity = Math.max(0, w.life) * .4; w.s.scale.setScalar(.05 + .14 * Math.max(0, w.life));
+    if (w.life <= 0) w.s.visible = false;
+  }
+}
+$('wand').onclick = (e) => { toggleWand(); e.currentTarget.blur(); };
+$('spell').onclick = (e) => { castSpell(); e.currentTarget.blur(); };
+if (matchMedia('(pointer:fine)').matches) { $('wand').title = '단축키 Q'; $('spell').title = '단축키 F · 마우스 클릭'; }
+
 /* ───────────── 루프 ───────────── */
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
   // 세로 화면(휴대폰)에서는 좌우 시야가 너무 좁아지지 않게 수직 화각을 넓힌다
   walkCam.fov = w < h ? Math.min(100, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(33)) * h / w) * 180 / Math.PI) : 72;
-  for (const c of [walkCam, orbitCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+  for (const c of [walkCam, orbitCam, wandCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+  wand.hx = Math.min(.17, .2 * w / h);   // 세로 화면에서도 손이 화면 안에 들어오게
   // 조감도: 화면 비율에 맞춰 집 전체가 들어오도록 거리 조정
   const dist = 17 * Math.max(1, 0.95 * h / w);
   orbitCam.position.sub(orbit.target).setLength(dist).add(orbit.target);
@@ -1050,11 +1157,13 @@ function frame(now) {
     if (d) { $('hint').innerHTML = `<b>E</b> · ${actionLabel(d)}`; if (touch) $('door').textContent = actionLabel(d); }
     if (d !== hlPrev) { setHL(hlPrev, 0); hlPrev = d; }
     setHL(d, .6 + .4 * Math.sin(now / 160));
+    updateWand(dt, now);
     renderer.render(scene, walkCam);
+    if (wand.k > .02) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(wandScene, wandCam); renderer.autoClear = true; }
   } else {
     $('door').style.display = 'none'; $('hint').style.opacity = 0;
     if (hlPrev) { setHL(hlPrev, 0); hlPrev = null; }
-    orbit.update(); renderer.render(scene, orbitCam);
+    updateWand(dt, now); orbit.update(); renderer.render(scene, orbitCam);
   }
 
   const r = mode === 'walk' ? roomAt(player.x, player.z) : null, id = mode === 'orbit' ? 'orbit' : r?.id;
@@ -1068,7 +1177,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__house = { player, teleport, setMode, doors };
+window.__house = { player, teleport, setMode, doors, toggleWand, castSpell };
 </script>
 </body>
 </html>
