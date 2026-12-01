@@ -563,7 +563,7 @@ function addSofa(cx, cz, rot = 0, seats = 3, W = 2.53) {
   const side = Math.abs(Math.sin(rot)) > .5, hw = (side ? D : W) / 2, hd = (side ? W : D) / 2;
   blockCollider(cx - hw, cz - hd, cx + hw, cz + hd);
   const fp = toWorld(0, 0);
-  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .6, label: '소파' });
+  doors.push({ seat: true, seats: seatPos, yaw: rot + Math.PI, x: fp[0], z: fp[1], range: W / 2 + .6, label: '소파', y: .5, aim: .4 });
 }
 addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창가 책상 자리를 비우고 현관 쪽으로 옮겨 배치 (책장과 20 cm 띄움)
 
@@ -827,7 +827,7 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   scene.traverse(o => { if (o.isMesh && o.material === wh && o.geometry.parameters?.height === lg) o.material = legM; });   // 다리는 따로(결 방향이 세로)
   const skins = [[wh, oakTex(7)], [whD, oakTex(23)], [legM, oakTex(41, true)]];
   const setSkin = () => { for (const [m, t] of skins) { m.map = oak ? t : null; m.color.set(oak ? 0xffffff : (m === whD ? 0xfcfcfa : 0xf7f7f4)); m.roughness = oak ? .62 : .45; m.needsUpdate = true; } edge.color.set(oak ? 0xb9a78c : 0xdedcd6); };
-  doors.push({ action: () => { oak = !oak; setSkin(); }, text: () => `TV장식장 색상 바꾸기 (${oak ? '화이트' : '화이트스테인드 오크'})`, locked: false, x: tx, z: zf, range: 1.3 });
+  doors.push({ action: () => { oak = !oak; setSkin(); }, text: () => `TV장식장 색상 바꾸기 (${oak ? '화이트' : '화이트스테인드 오크'})`, locked: false, x: tx, y: .3, z: zf, range: 1.3, aim: .6 });
   // TV
   const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d');
   const sky = g.createLinearGradient(0, 0, 0, 270); sky.addColorStop(0, '#27405f'); sky.addColorStop(.6, '#d98a5a'); sky.addColorStop(1, '#f2c98a'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
@@ -885,10 +885,10 @@ function photoFrame(src, w, hh, px, y, z, yaw = 0) {
   for (const [id, x, zw, dir] of spots) {
     const r = ROOMS.find(q => q.id === id), L = r.light, y = 1.2;
     box(.075, .12, .008, x, y, zw + dir * .004, plateM);
-    const rock = box(.034, .056, .008, x, y, zw + dir * .011, rockM);
+    const rm = rockM.clone(), rock = box(.034, .056, .008, x, y, zw + dir * .011, rm);
     const apply = () => { L.pl.intensity = L.on ? L.base * (env.night ? 1.5 : 1) : 0; L.lamp.material.color.set(L.on ? 0xfffdf2 : 0x8d8d88); rock.rotation.x = (L.on ? -1 : 1) * dir * .16; };
     apply(); env.refresh.push(apply);
-    doors.push({ action: () => { L.on = !L.on; apply(); }, text: () => `${r.name} 전등 ${L.on ? '끄기' : '켜기'}`, locked: false, x, z: zw + dir * .05, range: .9 });
+    doors.push({ action: () => { L.on = !L.on; apply(); }, text: () => `${r.name} 전등 ${L.on ? '끄기' : '켜기'}`, locked: false, x, y, z: zw + dir * .01, range: 1.1, hl: [rm], front: [0, dir] });   // 스위치가 달린 쪽에서만 조작
   }
 }
 
@@ -1009,7 +1009,7 @@ function photoFrame(src, w, hh, px, y, z, yaw = 0) {
   { const ring = new THREE.Mesh(new THREE.TorusGeometry(.165, .008, 8, 40), std({ color: 0x1c1d1f, roughness: .4, metalness: .6 })); ring.rotation.x = Math.PI / 2; ring.position.set(sx, .008, zc); scene.add(ring); }
   for (let i = 0; i < 4; i++) cyl(.007, .035, sx + Math.cos(i * Math.PI / 2 + .78) * .165, .0175, zc + Math.sin(i * Math.PI / 2 + .78) * .165, std({ color: 0x1c1d1f, metalness: .6, roughness: .4 }), 8);
   blockCollider(sx - .18, zc - .18, sx + .18, zc + .18);
-  doors.push({ seat: true, seats: [{ at: [sx, zc], out: [sx + .5, zc] }], yaw: Math.PI / 2, x: sx, z: zc, range: 1.0, label: '스툴' });   // 거울을 보고 앉기
+  doors.push({ seat: true, seats: [{ at: [sx, zc], out: [sx + .5, zc] }], yaw: Math.PI / 2, x: sx, y: .4, z: zc, range: 1.0, label: '스툴', aim: .6 });   // 거울을 보고 앉기
 }
 
 /* ───────────── 가구: 옷장 · 옷 행거 (방 2) — 로컬 기준 앞면이 +z, rot = ±π/2 로 벽에 붙임 ───────────── */
@@ -1094,7 +1094,7 @@ function addWardrobe(cx, cz, rot, seed = 0) {   // IKEA KLEPPSTAD 클렙스타�
     for (const y of [.25, h - .25]) box(.012, .05, .035, dir * .01, y, -.025, M.inox, pivot);   // 경첩
     parts.push({ pivot, angle: -dir * 1.5 });
   }
-  doors.push({ parts, open: false, t: 0, locked: false, label: '옷장', hl: [handleMat],
+  doors.push({ parts, open: false, t: 0, locked: false, label: '옷장', hl: [handleMat], aim: .5,
     x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
 }
 function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정 (E 로 열고 닫기)
@@ -1146,7 +1146,7 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     }
     parts.push({ pivot, angle: sx * 1.7 });
   }
-  doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고', hl: [handleMat],
+  doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고', hl: [handleMat], aim: .5,
     x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
 }
 addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장부: 욕실 쪽 벽에서 30 cm 띄워 배치, 주방 쪽을 바라봄
@@ -1337,14 +1337,17 @@ $('start').onclick = () => { $('help').style.display = 'none'; if (matchMedia('(
 
 function nearDoor() {      // 지금 상호작용할 수 있는 대상 (문 · 옷장 · 냉장고 · 소파)
   if (player.sit) return player.sit.obj;
-  // 범위 안에 있는 것 중 '바라보고 있는' 대상을 고른다 (가까이 붙어 있는 냉장고·욕실 문 등을 시선으로 구분)
-  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  // 범위 안에 있는 것 중 화면 중앙(조준 방향)에 가장 가까운 대상 하나만 고른다 — 붙어 있는 문 · 스위치 · 냉장고를 시선으로 정확히 구분
+  const cp = Math.cos(player.pitch), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), vy = Math.sin(player.pitch);
   let best = null, bs = -Infinity;
   for (const d of doors) {
     if (d.locked) continue;
-    const k = Math.hypot(d.x - player.x, d.z - player.z); if (k >= (d.range ?? 1.4)) continue;
-    const dot = k < .3 ? 1 : ((d.x - player.x) * fx + (d.z - player.z) * fz) / k; if (dot < .4) continue;
-    const score = dot - k * .15; if (score > bs) { bs = score; best = d; }
+    const dx = d.x - player.x, dz = d.z - player.z, k = Math.hypot(dx, dz); if (k >= (d.range ?? 1.4)) continue;
+    if (d.front && dx * d.front[0] + dz * d.front[1] > 0) continue;               // 벽 반대편에서는 대상이 아님
+    if (k < .3) { if (bs < 2) { bs = 2; best = d; } continue; }                    // 바로 위에 서 있으면(앉을 자리 등) 그대로 선택
+    const hdot = (dx * fx + dz * fz) / k; if (hdot < (d.aim ?? .78)) continue;   // 좌우로 약 39° 안에 들어와야 후보
+    const dy = (d.y ?? 1.0) - player.eye, l3 = Math.hypot(k, dy), dot3 = (dx * fx * cp + dy * vy + dz * fz * cp) / l3;   // 실제 시선과의 각도(위아래 포함)
+    if (dot3 > bs) { bs = dot3; best = d; }
   }
   return best;
 }
