@@ -1393,9 +1393,9 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   const nail = cyl(.004, .012, cx, cy + chh / 2 - .012, zw - .008, M.inox, 10); nail.rotation.x = Math.PI / 2;
 }
 { // 식탁 옆 플로어 스탠드: IKEA TÅGARP 토가르프 상향등 (블랙/화이트) — 높이 180 · 받침 지름 21 · 갓 지름 24 cm, 방2 문과 식탁 사이 벽 앞
-  const lx = 5.8, lz = 4.0, bk = std({ color: 0x1b1c1e, roughness: .45, metalness: .3 });
+  const lx = 5.8, lz = 4.0, UPL = 1.1, BNC = .55, bk = std({ color: 0x1b1c1e, roughness: .45, metalness: .3 });
   cyl(.105, .03, lx, .015, lz, bk, 32); cyl(.03, .05, lx, .055, lz, bk, 16); cyl(.011, 1.6, lx, .08 + .8, lz, bk, 12);
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(.12, .04, .12, 36, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0xfff1d8, emissiveIntensity: .55, side: THREE.DoubleSide }));
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(.12, .04, .12, 36, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0xfff1d8, emissiveIntensity: .85, side: THREE.DoubleSide }));
   shade.position.set(lx, 1.74, lz); scene.add(shade);                                                             // 위로 벌어진 흰색 그릇 모양 갓
   cyl(.04, .012, lx, 1.684, lz, std({ color: 0xf2f0ea, roughness: .6 }), 20);
   const bulb = new THREE.Mesh(new THREE.CircleGeometry(.105, 28), new THREE.MeshBasicMaterial({ color: 0xfff6e2 })); bulb.rotation.x = -Math.PI / 2; bulb.position.set(lx, 1.785, lz); scene.add(bulb);
@@ -1403,9 +1403,12 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   gr.addColorStop(0, 'rgba(255,244,214,.75)'); gr.addColorStop(.4, 'rgba(255,240,205,.3)'); gr.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(.6, 32), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
   pool.rotation.x = Math.PI / 2; pool.position.set(lx, H - .006, lz - .48); walkOnly.add(pool);                    // 천장에 비친 빛 (벽 너머 방 2 천장으로 넘어가지 않는 크기)
-  const up = new THREE.PointLight(0xffe8c4, 2.2, 6, 1.4); up.position.set(lx, 1.8, lz); scene.add(up); addShadowLight(up);   // 상향등: 갓 위로 퍼져 천장 · 벽을 넓게 밝히는 실제 빛 (갓 아래쪽은 갓에 가려짐)
+  // 상향등: 갓에서 천장 쪽으로만 부드럽게 번지는 은은한 빛 (가장자리가 완전히 풀리는 스포트라이트, 벽에 막힘)
+  const up = new THREE.SpotLight(0xffe6c0, UPL, 3.2, 1.2, 1, 1.6); up.position.set(lx, 1.79, lz - .02); up.target.position.set(lx, H, lz - .35); scene.add(up, up.target);
+  up.castShadow = true; up.shadow.mapSize.set(512, 512); up.shadow.camera.near = .05; up.shadow.bias = -.003; up.shadow.normalBias = .02; up.shadow.autoUpdate = false; up.userData.stale = true; shadowLights.push(up);
+  const bounce = new THREE.PointLight(0xffe2b8, BNC, 4.5, 2); bounce.position.set(lx, H - .18, lz - .45); scene.add(bounce); addShadowLight(bounce);   // 천장에 반사되어 방 안에 약하게 퍼지는 빛
   const lampS = { on: true }, bulbOn = new THREE.Color(0xfff6e2), bulbOff = new THREE.Color(0x8d8c88);
-  doors.push({ action: () => { lampS.on = !lampS.on; shade.material.emissiveIntensity = lampS.on ? .55 : 0; bulb.material.color.copy(lampS.on ? bulbOn : bulbOff); pool.visible = lampS.on; up.intensity = lampS.on ? 2.2 : 0; },
+  doors.push({ action: () => { lampS.on = !lampS.on; shade.material.emissiveIntensity = lampS.on ? .85 : 0; bulb.material.color.copy(lampS.on ? bulbOn : bulbOff); pool.visible = lampS.on; up.intensity = lampS.on ? UPL : 0; bounce.intensity = lampS.on ? BNC : 0; },
     text: () => `스탠드 조명 ${lampS.on ? '끄기' : '켜기'}`, locked: false, x: lx, y: 1.3, z: lz, range: 1.4, aim: .7 });
   blockCollider(lx - .1, lz - .1, lx + .1, lz + .1);
 }
