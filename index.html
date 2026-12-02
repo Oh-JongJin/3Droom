@@ -1323,7 +1323,7 @@ function addRack(cx, cz, rot, seed, w = 1.2) {    // 대형 옷 행거 (기본 �
 addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 * 1.5 - .01, -Math.PI / 2, 0); addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 / 2, -Math.PI / 2, 1);
 addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.PI / 2, 91, 1.0);
 { // 주방 식탁: 흰색 원형 테이블(지름 100 cm) + 흰색 의자 2개 — 욕실 문 왼쪽 벽 앞
-  const tx = 6.45, tz = 3.5, wh = std({ color: 0xfbfbf8, roughness: .35 }), leg = std({ color: 0xe6e4de, roughness: .4 });
+  const tx = 6.45, tz = 4.2 - T_INT / 2 - .5, wh = std({ color: 0xfbfbf8, roughness: .35 }), leg = std({ color: 0xe6e4de, roughness: .4 });
   cyl(.5, .025, tx, .7375, tz, wh, 48); cyl(.035, .7, tx, .375, tz, leg, 16); cyl(.24, .025, tx, .0125, tz, leg, 32);
   blockCollider(tx - .36, tz - .36, tx + .36, tz + .36);
   for (const sx of [-1, 1]) {                                              // 의자: 테이블을 마주 봄
