@@ -370,6 +370,7 @@ function boxGeo(w, h, d, u0 = 0, v0 = 0) {   // UV를 미터 단위로 맞춘 �
 
 /* p1→p2 방향으로 걸을 때(평면도 기준) 오른쪽 면 = matR, 왼쪽 면 = matL
    ops: [{a,b, sill, head, type:'door'|'window', hinge:'a'|'b', swing:'R'|'L', locked, steel}] (a,b는 p1로부터의 거리) */
+const SHADOW_ONLY = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide });
 function wall(p1, p2, t, matR, matL, ops = [], ext = [0, 0], decor = null) {
   const dx = p2[0] - p1[0], dz = p2[1] - p1[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
   const grp = new THREE.Group();
@@ -379,6 +380,10 @@ function wall(p1, p2, t, matR, matL, ops = [], ext = [0, 0], decor = null) {
     if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
     const m = new THREE.Mesh(boxGeo(x1 - x0, y1 - y0, t, x0, y0), mats);
     m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); grp.add(m);
+    // 그림자 전용 가림막(보이지 않음): 벽 속에 숨겨 두고 천장 위로 50 cm 더 올린다. 빛을 받는 쪽 면 기준으로 그림자를 만들어
+    // 벽 바로 뒤의 천장 · 바닥(벽과 만나는 선)에 옆방 전등 빛이 가늘게 새어 보이는 것을 막는다
+    const top = y1 >= H - 1e-4 ? H + .5 : y1, k = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, top - y0, t - .03), SHADOW_ONLY);
+    k.position.set((x0 + x1) / 2, (y0 + top) / 2, 0); k.userData.caster = true; grp.add(k);
   };
   const W = (s) => [p1[0] + ux * s, p1[1] + uz * s];
   const solid = (s0, s1, door) => {
@@ -405,7 +410,7 @@ function wall(p1, p2, t, matR, matL, ops = [], ext = [0, 0], decor = null) {
       solid(cur, o.a); cur = o.b;
       const dir = o.hinge === 'a' ? 1 : -1;
       const pivot = new THREE.Group(); pivot.position.set(o.hinge === 'a' ? o.a : o.b, 0, 0); grp.add(pivot);
-      const lw = w - .02, lh = o.head - .02;
+      const lw = w - .008, lh = o.head;   // 문틈은 아주 좁게 (넓으면 닫힌 문 위 · 옆으로 옆방 빛이 띠처럼 샌다)
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(lw, lh, .04), o.steel ? M.steel : M.door);
       leaf.position.set(dir * lw / 2, lh / 2, 0); pivot.add(leaf);
       if (!o.steel) for (const [py, ph] of [[lh * .72, lh * .42], [lh * .25, lh * .36]]) {   // 문 패널 몰딩
@@ -801,14 +806,12 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   { const m = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), white); m.scale.set(1.6, .55, 1); m.position.set(dx - .15, .757, dz + .17); scene.add(m); }
   box(.2, .014, .29, dx - .1, .752, dz + .43, std({ color: 0xf2ecdf, roughness: .9 })); box(.003, .016, .29, dx - .1, .753, dz + .43, dgray);   // 펼친 노트
   { const t = box(.012, .19, .26, dx + .19, SY + .095, dz - .43, dgray); t.rotation.z = .3; }                              // 태블릿
-  const scrTex = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
-    g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, 320, 200); g.fillStyle = '#f7f8fa'; g.fillRect(14, 16, 200, 150); g.fillStyle = '#c9d6e6'; g.fillRect(14, 16, 200, 14);
-    g.strokeStyle = '#9fb2c8'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(20 + i * 22, 36); g.lineTo(40 + i * 17, 160); g.stroke(); g.beginPath(); g.moveTo(18, 44 + i * 13); g.lineTo(210, 38 + i * 14); g.stroke(); }
-    g.fillStyle = '#fff'; g.fillRect(226, 30, 80, 120); g.fillStyle = '#b8c4d2'; for (let i = 0; i < 8; i++) g.fillRect(232, 38 + i * 13, 50 + (i * 7) % 18, 5);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const scrTex = new THREE.TextureLoader().load('assets/desktop.jpg'); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.repeat.set(.917, 1); scrTex.offset.set(.0415, 0);   // 사용자가 준 바탕화면(16:9)을 화면 비율에 맞춰 좌우만 살짝 잘라 씀
   const silver = std({ color: 0xc9ccd0, roughness: .3, metalness: .6 });
-  const scr = new THREE.Mesh(new THREE.BoxGeometry(.018, .38, .62), [silver, new THREE.MeshBasicMaterial({ map: scrTex }), silver, silver, silver, silver]);
+  const monOn = new THREE.MeshBasicMaterial({ map: scrTex }), monOff = std({ color: 0x08090b, roughness: .25 }), monS = { on: true };
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(.018, .38, .62), [silver, monOn, silver, silver, silver, silver]);
   scr.position.set(dx + .2, 1.25, dz + .05); scene.add(scr);   // 모니터는 선반 위
+  doors.push({ action: () => { monS.on = !monS.on; scr.material[1] = monS.on ? monOn : monOff; }, text: () => `모니터 ${monS.on ? '끄기' : '켜기'}`, locked: false, x: dx + .19, y: 1.25, z: dz + .05, range: 1.5, aim: .7, front: [-1, 0] });
   box(.019, .07, .62, dx + .2, 1.025, dz + .05, silver);                                                              // 모니터 턱
   { const st = box(.012, .2, .14, dx + .23, .98, dz + .05, silver); st.rotation.z = -.25; } box(.17, .008, .2, dx + .2, .889, dz + .05, silver);
   plant(dx + .19, SY, dz + .5, { kind: 'bush', s: .7, potR: .045, potH: .075 });
@@ -975,7 +978,9 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
     g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(320, 177, 46, 0, 7); g.fill();                                   // 일시 정지 아이콘
     g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(301, 153, 13, 48); g.fillRect(326, 153, 13, 48);
     tex.needsUpdate = true; }; img.src = 'assets/screen.jpg';
-  const scr = new THREE.Mesh(new THREE.BoxGeometry(.03, .425, .72), [new THREE.MeshBasicMaterial({ map: tex }), wh, wh, wh, wh, wh]); scr.position.set(px + .29, 1.31, pz); scene.add(scr);
+  const sbOn = new THREE.MeshBasicMaterial({ map: tex }), sbOff = std({ color: 0x08090b, roughness: .25 }), sbS = { on: true };
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(.03, .425, .72), [sbOn, wh, wh, wh, wh, wh]); scr.position.set(px + .29, 1.31, pz); scene.add(scr);
+  doors.push({ action: () => { sbS.on = !sbS.on; scr.material[0] = sbS.on ? sbOn : sbOff; }, text: () => `스탠바이미 ${sbS.on ? '끄기' : '켜기'}`, locked: false, x: px + .31, y: 1.31, z: pz, range: 1.7, aim: .7, front: [1, 0] });
   blockCollider(px - .14, pz - .22, px + .3, pz + .22);
 }
 
@@ -1361,8 +1366,11 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   const bulb = new THREE.Mesh(new THREE.CircleGeometry(.105, 28), new THREE.MeshBasicMaterial({ color: 0xfff6e2 })); bulb.rotation.x = -Math.PI / 2; bulb.position.set(lx, 1.785, lz); scene.add(bulb);
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,244,214,.75)'); gr.addColorStop(.4, 'rgba(255,240,205,.3)'); gr.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(.85, 32), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
-  pool.rotation.x = Math.PI / 2; pool.position.set(lx, H - .006, lz - .25); walkOnly.add(pool);                    // 천장에 비친 빛
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(.6, 32), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  pool.rotation.x = Math.PI / 2; pool.position.set(lx, H - .006, lz - .48); walkOnly.add(pool);                    // 천장에 비친 빛 (벽 너머 방 2 천장으로 넘어가지 않는 크기)
+  const lampS = { on: true }, bulbOn = new THREE.Color(0xfff6e2), bulbOff = new THREE.Color(0x8d8c88);
+  doors.push({ action: () => { lampS.on = !lampS.on; shade.material.emissiveIntensity = lampS.on ? .55 : 0; bulb.material.color.copy(lampS.on ? bulbOn : bulbOff); pool.visible = lampS.on; },
+    text: () => `스탠드 조명 ${lampS.on ? '끄기' : '켜기'}`, locked: false, x: lx, y: 1.3, z: lz, range: 1.4, aim: .7 });
   blockCollider(lx - .1, lz - .1, lx + .1, lz + .1);
 }
 { // 냉장고 왼쪽: IKEA JONAXEL 요낙셀 선반유닛 (화이트 스틸) — 폭 80 · 깊이 38 · 높이 160 cm. 선반 4단은 가정. 앞면이 주방 쪽(-x)
@@ -1905,6 +1913,7 @@ scene.updateMatrixWorld(true);
 scene.traverse((o) => {
   if (!o.isMesh) return;
   const ms = Array.isArray(o.material) ? o.material : [o.material];
+  if (o.userData.caster) { o.castShadow = true; return; }
   o.receiveShadow = true;
   if (ms.every(m => m.isMeshBasicMaterial || m.transparent)) return;            // 전등 · 유리 · 반투명은 빛을 막지 않음
   o.geometry.computeBoundingSphere(); const sc = o.getWorldScale(new THREE.Vector3());
