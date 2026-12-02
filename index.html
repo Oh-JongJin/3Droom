@@ -345,8 +345,9 @@ for (const r of ROOMS) {
 }
 // 계단실(공용) — 조감도에서 위치만 표시
 {
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(4.1, .04, 1.1), std({ color: 0xc3c8cc }));
-  slab.position.set(6.65, -.02, .55); scene.add(slab);
+  const slabM = std({ color: 0xc3c8cc });      // 현관문 앞 층계참은 항상, 계단 아래쪽(걸어서 볼 때는 비어 있는 공간)은 조감도에서만 판으로 표시
+  { const a = new THREE.Mesh(new THREE.BoxGeometry(1.6, .04, 1.1), slabM); a.position.set(5.4, -.02, .55); scene.add(a);
+    const c = new THREE.Mesh(new THREE.BoxGeometry(2.5, .04, 1.1), slabM); c.position.set(7.45, -.02, .55); orbitOnly.add(c); }
   for (let i = 0; i < 6; i++) {
     const st = new THREE.Mesh(new THREE.BoxGeometry(.24, .04 + i * .03, 1.0), std({ color: 0xb4b9bd }));
     st.position.set(6.2 + i * .25, (.04 + i * .03) / 2, .55); orbitOnly.add(st);
@@ -469,27 +470,45 @@ wall([9.25, 4.2], [9.25, 1.2], T_EXT, M.ext, M.wall, [WIN(1.15, 2.45, 1.0, 2.0)]
 wall([9.25, 1.2], [4.5, 1.2], T_EXT, M.ext, M.wall, [DOOR(3.75, 4.55, 'b', 'R', { closed: true, steel: true, label: '현관문' })], [.1, 0]); // 현관문
 wall([4.5, 0], [4.5, 1.2], T_EXT, M.wall, M.ext, [], [0, .1]);                              // 거실–계단실 사이 벽 (현관 옆 가벽은 없음)
 for (const p of [[0, 6.52], [.62, 7.2], [7.5, 7.2], [8.7, 6.0]]) pillar(...p);
-{ // 계단실(공용): 현관문 앞 층계참 + 위층으로 올라가는 계단 + 그 옆(북쪽)으로 5단 내려가면 바로 건물 유리 출입문 — 걸어서 볼 때만 그린다
-  // 집이 1층이지만 바닥이 지면보다 85 cm(17 cm × 5단) 높다고 가정. 계단실 깊이는 내려가는 계단 폭만큼 북쪽으로 1 m 넓힘(평면도에 없는 부분은 가정)
-  const SH = 3.4, ZN = -1.0, DN = -.85, wm = std({ color: 0xe4e2dc, roughness: .95 }), sm = std({ color: 0xa9aeb2, roughness: .9 }), rail = std({ color: 0x3a3d41, roughness: .5, metalness: .5 });
+{ // 계단실(공용) — 걸어서 볼 때만 그린다. 평면도에 없는 부분이라 배치는 가정:
+  //  · 현관문 앞 층계참(높이 0) → 동쪽으로 위층 올라가는 계단. 에스컬레이터처럼 비스듬한 판 위에 디딤판만 얹힌 구조라 아래는 비어 있음
+  //  · 그 옆(북쪽)으로 5단(85 cm) 내려가면 건물 유리 출입문
+  //  · 출입문 앞에서 올라가는 계단 밑으로 돌아 들어가면 반지하 세대로 내려가는 계단 7단
+  const SH = 3.4, ZN = -1.0, DN = -.85, BX = 7.95, BN = 7, BY = DN - .17 * BN, BF = BY - .3;      // 천장 · 북쪽 끝 · 출입문 바닥 · 반지하 계단 시작 x · 단 수 · 반지하 바닥 · 바닥 밑
+  const wm = std({ color: 0xe4e2dc, roughness: .95 }), sm = std({ color: 0xa9aeb2, roughness: .9 }), rail = std({ color: 0x3a3d41, roughness: .5, metalness: .5 }), fl = std({ color: 0x9da2a6, roughness: .85 });
   const b = (w, h, d, x, y, z, m) => { const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); e.position.set(x, y, z); walkOnly.add(e); return e; };
   const span = (x0, x1, y0, y1, z0, z1, m) => b(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, m);
   span(4.5, 8.8, DN, SH, ZN - .1, ZN, wm);                       // 북쪽 벽
   span(4.5, 4.6, 0, SH, ZN, -.1, wm);                            // 서쪽 벽(거실 외벽 바깥쪽에 이어짐)
-  span(8.7, 8.8, 0, SH, 0, 1.2, wm);                             // 동쪽 벽 (올라가는 계단 끝)
+  span(8.7, 8.8, BF, SH, 0, 1.2, wm);                            // 동쪽 벽 (반지하 바닥부터 천장까지)
   span(8.7, 8.8, 1.27, SH, ZN, 0, wm);                           // 유리문 위 벽
   span(4.5, 8.8, H, SH, 1.1, 1.16, wm);                          // 집 벽 위쪽(윗층) 막음
   span(4.4, 4.46, H, SH, -.1, 1.2, wm);
   span(4.5, 8.8, SH, SH + .06, ZN - .1, 1.2, wm);                // 천장
   span(4.6, 6.2, -.3, 0, ZN, 0, std({ color: 0xc3c8cc }));       // 층계참 (북쪽으로 넓힌 부분)
-  for (let i = 0; i < 8; i++) b(.25, .17 * (i + 1), 1.1, 6.325 + i * .25, .17 * (i + 1) / 2, .55, sm);   // 위층으로 올라가는 계단 (단 높이 17 · 디딤 25 cm)
-  b(.5, 1.36, 1.1, 8.45, .68, .55, sm);                          // 계단 위 참
+  // 위층으로 올라가는 계단: 비스듬한 판 + 디딤판 8단 (단 높이 17 · 디딤 25 cm) + 위쪽 참. 아래는 비어 있다
+  { const a = Math.atan2(.17, .25), sl2 = b(2.46, .14, 1.1, 7.2 + Math.sin(a) * .07, .68 - Math.cos(a) * .07, .55, sm); sl2.rotation.z = a; }
+  for (let i = 0; i < 8; i++) b(.25, .2, 1.1, 6.325 + i * .25, .17 * (i + 1) - .1, .55, sm);
+  span(8.2, 8.7, 1.21, 1.36, 0, 1.1, sm);
   for (let i = 0; i < 8; i += 2) b(.02, .9, .02, 6.3 + i * .25, .17 * (i + 1) + .45, .04, rail);         // 올라가는 계단 난간 (내려가는 계단 쪽)
   { const hr = b(2.1, .03, .03, 7.2, 1.72, .04, rail); hr.rotation.z = Math.atan2(.17, .25); }
-  for (let i = 0; i < 5; i++) span(6.2 + i * .25, 6.45 + i * .25, DN - .3, -.17 * i - .17, ZN, 0, sm);  // 내려가는 계단 5단
-  span(7.45, 8.7, DN - .3, DN, ZN, 0, std({ color: 0x9da2a6, roughness: .85 }));                        // 출입문 앞 바닥
-  span(6.2, 8.7, DN, 0, 0, .06, wm);                             // 올라가는 계단 아래 옆면
+  // 출입문으로 내려가는 계단 5단 + 출입문 앞 바닥
+  for (let i = 0; i < 5; i++) span(6.2 + i * .25, 6.45 + i * .25, BF, -.17 * i - .17, ZN, 0, sm);
+  span(7.45, 8.7, BF, DN, ZN, 0, fl);
   { const hr = b(1.5, .03, .03, 6.9, .42, ZN + .06, rail); hr.rotation.z = -Math.atan2(.17, .25); for (const x of [6.25, 7.5]) b(.02, .9, .02, x, x < 7 ? .42 : -.42, ZN + .06, rail); }   // 벽 쪽 손잡이
+  // 반지하로 내려가는 계단: 출입문 앞 바닥에서 올라가는 계단 밑으로 들어가 서쪽으로 7단 → 층계참 아래의 반지하 현관
+  span(BX, 8.7, BF, DN, 0, 1.1, fl);                                                                       // 계단 위 참 (출입문 바닥과 같은 높이)
+  for (let i = 0; i < BN; i++) span(BX - .25 * (i + 1), BX - .25 * i, BF, DN - .17 * (i + 1), 0, 1.1, sm);
+  span(5.3, 6.2, BF, BY, 0, 1.1, fl);                                                                      // 반지하 현관 앞 바닥 (1층 층계참 바로 아래)
+  span(5.2, 8.8, BF, 0, 1.1, 1.16, wm);                                                                    // 남쪽 벽(집 바닥 아래)
+  span(5.2, 5.3, BF, 0, 0, 1.1, wm);                                                                       // 반지하 현관 벽
+  span(5.2, 6.2, BF, -.3, -.06, 0, wm);                                                                    // 층계참 아래 북쪽 벽
+  for (let i = 0; i < 5; i++) span(6.2 + i * .25, 6.45 + i * .25, BF, -.17 * i - .17 + .9, -.05, 0, wm); // 두 계단 사이 낮은 벽 (출입문 쪽 계단의 난간 높이까지)
+  span(7.45, BX, BF, DN + .9, -.05, 0, wm);
+  { const dm = std({ color: 0x5d6770, roughness: .5, metalness: .3 }), x = 5.3; span(x, x + .03, BY, BY + 1.98, .15, .95, dm);                         // 반지하 세대 현관문
+    span(x, x + .045, BY, BY + 2.02, .11, .15, wm); span(x, x + .045, BY, BY + 2.02, .95, .99, wm); span(x, x + .045, BY + 1.98, BY + 2.02, .11, .99, wm);
+    span(x + .03, x + .08, BY + .98, BY + 1.0, .22, .34, std({ color: 0xc9ccd0, roughness: .3, metalness: .8 })); }
+  { const bl = new THREE.PointLight(0xfff0d8, .45, 2.6, 1.6); bl.position.set(6.3, BY + 1.75, .55); scene.add(bl); env.basementLight = bl; }           // 반지하 현관등 (약하게)
   // 건물 유리 출입문 (동쪽, 폭 1 m): 짙은 알루미늄 틀 + 유리 + 세로 손잡이
   { const al = std({ color: 0x2c2f33, roughness: .4, metalness: .6 }), gl = new THREE.MeshStandardMaterial({ color: 0xcfe3ea, roughness: .05, metalness: .1, transparent: true, opacity: .22 }), x = 8.75, y0 = DN, y1 = 1.27;
     span(x - .03, x + .03, y0, y1, ZN, ZN + .05, al); span(x - .03, x + .03, y0, y1, -.05, 0, al); span(x - .03, x + .03, y1 - .05, y1, ZN, 0, al); span(x - .03, x + .03, y0, y0 + .08, ZN + .05, -.05, al);
@@ -498,8 +517,9 @@ for (const p of [[0, 6.52], [.62, 7.2], [7.5, 7.2], [8.7, 6.0]]) pillar(...p);
     for (const sx of [-1, 1]) span(x + sx * .05 - .012, x + sx * .05 + .012, y0 + .8, y0 + 1.3, ZN + .17, ZN + .19, std({ color: 0xc9ccd0, roughness: .25, metalness: .8 })); }
   span(8.8, 12.5, DN - .32, DN - .02, ZN - 2.5, 2.5, std({ color: 0x8f9396, roughness: .95 }));          // 문 밖 바닥(보도)
   colliders.push({ ax: 4.5, az: ZN - .05, bx: 8.8, bz: ZN - .05, r: .05 }, { ax: 4.55, az: ZN, bx: 4.55, bz: 0, r: .05 }, { ax: 6.2, az: 0, bx: 6.2, bz: 1.1, r: .02 },
-    { ax: 6.2, az: .02, bx: 8.7, bz: .02, r: .03 }, { ax: 8.75, az: ZN, bx: 8.75, bz: 0, r: .05 });
-  env.groundY = (x, z) => (z < 0 && x > 6.2) ? Math.max(DN, -.17 * Math.ceil((x - 6.2) / .25)) : 0;     // 내려가는 계단에서는 눈높이도 따라 내려감
+    { ax: 6.2, az: -.02, bx: BX, bz: -.02, r: .03 }, { ax: 8.75, az: ZN, bx: 8.75, bz: 1.1, r: .05 });
+  env.groundY = (x, z) => x <= 6.2 ? 0 : z < 0 ? Math.max(DN, -.17 * Math.ceil((x - 6.2) / .25))            // 출입문 쪽 계단
+    : x >= BX ? DN : Math.max(BY, DN - .17 * Math.ceil((BX - x) / .25));                                    // 반지하 계단 (올라가는 계단 밑)
   const sl = new THREE.PointLight(0xfff6e6, 1.0, 6, 1.5); sl.position.set(5.6, 2.6, .1); scene.add(sl); addShadowLight(sl); env.stairLight = sl;    // 계단실 센서등
   const lampS = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .04, 20), new THREE.MeshBasicMaterial({ color: 0xfffdf2 })); lampS.position.set(5.6, SH - .02, .1); walkOnly.add(lampS);
 }
