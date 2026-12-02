@@ -323,13 +323,6 @@ for (const r of ROOMS) {
   lamp.position.set(cx, H - 0.015, cz); walkOnly.add(lamp);
   r.light = { pl, lamp, base: pl.intensity, on: true };
 
-  // 조감도용 방 이름표
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const g = c.getContext('2d'); g.textAlign = 'center'; g.fillStyle = '#26323d';
-  g.font = '700 92px sans-serif'; g.fillText(r.name, 256, 160);   // 조감도 이름표에는 방 이름만 (크기 표기는 뺌)
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  const sc = small ? .9 : 1.7; sp.scale.set(sc, sc / 2, 1); sp.position.set(r.label[0], 0.6, r.label[1]); sp.renderOrder = 5;
-  orbitOnly.add(sp);
 }
 // 계단실(공용) — 조감도에서 위치만 표시
 {
