@@ -1327,11 +1327,12 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
   cyl(.5, .025, tx, .7375, tz, wh, 48); cyl(.035, .7, tx, .375, tz, leg, 16); cyl(.24, .025, tx, .0125, tz, leg, 32);
   blockCollider(tx - .36, tz - .36, tx + .36, tz + .36);
   for (const sx of [-1, 1]) {                                              // 의자: 테이블을 마주 봄
-    const c = new THREE.Group(); c.position.set(tx + sx * .74, 0, tz); c.rotation.y = sx > 0 ? Math.PI : 0; scene.add(c);
+    const off = sx > 0 ? .48 : .74;                                         // 욕실 쪽 의자는 통로가 넓어지도록 테이블 밑으로 밀어 넣음
+    const c = new THREE.Group(); c.position.set(tx + sx * off, 0, tz); c.rotation.y = sx > 0 ? Math.PI : 0; scene.add(c);
     const rb = (w, h, d, x, y, z, r) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, r), wh); m.position.set(x, y, z); c.add(m); return m; };
     rb(.42, .04, .42, 0, .45, 0, .018); rb(.035, .4, .4, -.2, .68, 0, .016).rotation.z = .12;
     for (const x of [-.17, .17]) for (const z of [-.17, .17]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.016, .012, .43, 10), leg); l.position.set(x, .215, z); c.add(l); }
-    blockCollider(tx + sx * .74 - .2, tz - .2, tx + sx * .74 + .2, tz + .2);
+    blockCollider(tx + sx * off - .2, tz - .2, tx + sx * off + .2, tz + .2);
   }
   cyl(.06, .12, tx, .81, tz, std({ color: 0xdfe8ea, roughness: .15, transparent: true, opacity: .6 }), 16);   // 유리 화병
 }
