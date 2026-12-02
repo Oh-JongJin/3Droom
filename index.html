@@ -1202,13 +1202,13 @@ function addWardrobe(cx, cz, rot, seed = 0) {   // IKEA KLEPPSTAD 클렙스타�
   doors.push({ parts, open: false, t: 0, locked: false, label: '옷장', hl: [handleMat], aim: .5,
     x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
 }
-function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — 폭 914 · 높이 1860 · 깊이 918 mm 로 가정 (E 로 열고 닫기)
-  const w = .914, h = 1.86, d = .918, dt = .09, p = .03, g = placed(cx, cz, rot, w, d);
-  const cd = d - dt, zc = -dt / 2, zf = d / 2 - dt, y0 = .03, mid = .765;      // 본체 깊이 · 중심 · 앞면, 냉장/냉동 경계
-  const body = std({ color: 0x55585b, roughness: .5, metalness: .4 });
+function addFridge(cx, cz, rot) {        // LG 디오스 AI 오브제컬렉션 832 L (S836MEQ032, 베이지/화이트) — 폭 913 · 높이 1,790 · 깊이 913 mm (E 로 열고 닫기)
+  const w = .913, h = 1.79, d = .913, dt = .09, p = .03, g = placed(cx, cz, rot, w, d);
+  const cd = d - dt, zc = -dt / 2, zf = d / 2 - dt, y0 = .03, mid = .8;      // 본체 깊이 · 중심 · 앞면, 냉장/냉동 경계
+  const body = std({ color: 0x1d1e20, roughness: .45, metalness: .35 });   // 옆면 · 윗면은 검정
   const liner = std({ color: 0xffffff, roughness: .6, emissive: 0x4a4d50 });   // 내부(조명 켜진 느낌)
   const glass = std({ color: 0xcfe8ee, roughness: .1, transparent: true, opacity: .35, emissive: 0x30383a });
-  const up = std({ color: 0xddd6c9, roughness: .3 }), low = std({ color: 0xc9c2b5, roughness: .3 });
+  const up = std({ color: 0xe9e0d2, roughness: .32 }), low = std({ color: 0xf8f8f6, roughness: .28 });   // 위 베이지 · 아래 화이트
   const col = (c) => std({ color: c, roughness: .6, emissive: new THREE.Color(c).multiplyScalar(.18) });
   const panel = (bw, bh, bd, x, y, z, innerFace) => {                          // 바깥은 본체색, 안쪽 한 면만 흰색
     const mats = Array(6).fill(body); mats[innerFace] = liner;
@@ -1238,12 +1238,12 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
     item(fw - .1, .12, sd - .2, fx, .525, sz, sx < 0 ? 0xf2efe6 : 0x86a98c);
   }
   // 문 4짝 (바깥쪽 경첩) — 냉장실 문 안쪽에는 도어 포켓
-  const parts = [], handleMat = M.inox.clone();
-  for (const sx of [-1, 1]) for (const [yb, dh, mat, upper] of [[.78, 1.07, up, true], [.05, .71, low, false]]) {
+  const parts = [], handleMat = std({ color: 0x242628, roughness: .4, metalness: .3 });   // 위아래 문 사이의 짙은 띠가 손잡이 홈
+  for (const sx of [-1, 1]) for (const [yb, dh, mat, upper] of [[.842, .943, up, true], [.05, .733, low, false]]) {
     const pivot = new THREE.Group(); pivot.position.set(sx * w / 2, 0, zf); g.add(pivot);
     const dw = w / 2 - .004, dx = -sx * w / 4;
     box(dw, dh, dt - .01, dx, yb + dh / 2, dt / 2, mat, pivot);
-    box(.016, upper ? .5 : .3, .028, -sx * (w / 2 - .035), upper ? 1.1 : .55, dt + .008, handleMat, pivot);   // 손잡이
+    if (upper) box(dw, .055, dt - .028, dx, .8125, dt / 2 - .009, handleMat, pivot);   // 손잡이 홈 띠 (문보다 살짝 들어감)
     box(dw - .04, dh - .04, .006, dx, yb + dh / 2, .004, liner, pivot);       // 문 안쪽 내장
     for (const y of upper ? [.95, 1.25, 1.55] : [.2, .45]) {
       box(dw - .08, .07, .09, dx, y, -.05, glass, pivot);
@@ -1254,7 +1254,7 @@ function addFridge(cx, cz, rot) {        // LG 디오스 4도어(870 L급) — �
   doors.push({ parts, open: false, t: 0, locked: false, label: '냉장고', hl: [handleMat], aim: .5,
     x: cx + Math.sin(rot) * d / 2, z: cz + Math.cos(rot) * d / 2 });
 }
-addFridge(9.15 - .01 - .459, 4.1 - .30 - .457, -Math.PI / 2);   // 주방 확장부: 욕실 쪽 벽에서 30 cm 띄워 배치, 주방 쪽을 바라봄
+addFridge(9.15 - .01 - .4565, 4.1 - .30 - .4565, -Math.PI / 2);   // 주방 확장부: 욕실 쪽 벽에서 30 cm 띄워 배치, 주방 쪽을 바라봄
 { // 냉장고와 욕실 쪽 벽 사이 30 cm 틈새 선반 (폭 26 × 깊이 45 × 높이 150 cm)
   const white = std({ color: 0xf4f3ef, roughness: .5 }), x = 9.15 - .01 - .225, z = 4.1 - .15, w = .26, d = .45, h = 1.5;
   for (const sz of [-1, 1]) box(d, h, .015, x, h / 2, z + sz * (w / 2 - .0075), white);
@@ -1520,6 +1520,7 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: '삼성 비스포크 그랑데 AI 세탁기 + 건조기', d: 'WF21CB6650BW 21 kg + DV17CB6600BW 17 kg · 직렬 설치 68.6 × 196.8 × 84 cm', w: 1865800, s: '쿠팡', u: 'coupang-8279277652', url: 'https://www.coupang.com/vp/products/8279277652?itemId=23868097582&vendorItemId=90891197855', p: [.47, 1.0, 5.63] },
   { n: '삼성 비스포크 Q9000 멀티형 에어컨', d: '스탠드 + 벽걸이 2in1 인버터 (스탠드형)', w: 1199000, s: '쿠팡', u: 'coupang-7322086842', url: 'https://www.coupang.com/vp/products/7322086842?itemId=18781925174&vendorItemId=77172346534', p: [4.17, 1.36, .47] },
   { n: '삼성 비스포크 Q9000 멀티형 에어컨', d: '스탠드 + 벽걸이 2in1 인버터 (벽걸이형)', w: 1199000, s: '쿠팡', u: 'coupang-7322086842', url: 'https://www.coupang.com/vp/products/7322086842?itemId=18781925174&vendorItemId=77172346534', p: [3.92, 2.08, 6.87] },
+  { n: 'LG 디오스 AI 오브제컬렉션 냉장고 832L', d: 'S836MEQ032 베이지/화이트 · 91.3 × 179 × 91.3 cm', w: 1330000, s: '쿠팡', u: 'coupang-9034631075', url: 'https://www.coupang.com/vp/products/9034631075?itemId=26128329775&vendorItemId=93108639698', p: [8.22, 1.3, 3.343] },
   { n: 'TÅGARP 토가르프', d: '상향식플로어스탠드, 블랙/화이트 · 높이 180 cm', w: 19900, u: 'tagarp-floor-uplighter-black-white-80464053', p: [5.8, 1.45, 4.0] },
 ];
 const tagS = { on: false, pinned: null, hover: null, tm: 0, active: null, key: '' }, tagV = new THREE.Vector3();
