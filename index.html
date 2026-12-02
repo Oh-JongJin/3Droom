@@ -91,7 +91,7 @@
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
-  <button id="tagsBtn" class="panel" title="IKEA 제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
+  <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
 </div>
@@ -1455,6 +1455,7 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
     alt: { d: 'TV장식장+도어, 화이트스테인 참나무무늬/라프비켄/스투바르프 · 120x42x48 cm', u: 'besta-tv-bench-with-doors-white-stained-oak-effect-lappviken-stubbarp-white-stained-oak-effect-s39432084' } },
   { n: 'KALLAX 칼락스', d: '선반유닛, 화이트 · 77x147 cm', w: 109000, u: 'kallax-shelving-unit-white-20351884', p: [4.305, 1.3, 1.69] },
   { n: 'ALEX 알렉스', d: '책상, 화이트 · 100x48 cm', w: 149000, u: 'alex-desk-white-30473559', p: [1.25, .8, 4.6] },
+  { n: '성수리빙 엘린', d: '템바보드 LED 서랍형 빅수납 원목침대 프레임', w: 290000, from: true, s: '오늘의집', u: 'ohouse-1783089', url: 'https://store.ohou.se/goods/1783089', p: [3.3, .62, 6.29] },
   { n: 'EMMISLÖV 엠미슬뢰브', d: '쿠션형스툴, 비슬레 다크그레이 · 지름 43 × 높이 43 cm', w: 44900, u: 'emmisloev-pouffe-vissle-dark-grey-10572739', p: [1.64, .46, 4.6] },
   { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm (2개 배치)', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', p: [6.58, 1.45, 5.9] },
   { n: 'JONAXEL 요낙셀', d: '선반유닛, 화이트 · 80x38x160 cm', w: 70000, u: 'jonaxel-shelving-unit-white-70431317', p: [8.76, 1.25, 2.466] },
@@ -1462,7 +1463,7 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
 ];
 const tagS = { on: false, pinned: null, hover: null, tm: 0, active: null, key: '' }, tagV = new THREE.Vector3();
 const tagLeave = () => { clearTimeout(tagS.tm); tagS.tm = setTimeout(() => { tagS.hover = null; }, 250); };   // 점에서 팝업으로 마우스를 옮길 시간을 준다
-const openTag = () => { if (tagS.active) window.open(IK + tagInfo(tagS.active).u, '_blank', 'noopener'); };
+const openTag = () => { if (tagS.active) { const v = tagInfo(tagS.active); window.open(v.url ?? IK + v.u, '_blank', 'noopener'); } };
 $('pcard').addEventListener('pointerenter', () => clearTimeout(tagS.tm)); $('pcard').addEventListener('pointerleave', tagLeave);
 $('pcard').onclick = openTag;      // 팝업을 누르면 제품 페이지 열기
 document.addEventListener('pointerlockchange', () => document.body.classList.toggle('locked', !!document.pointerLockElement));
@@ -1507,7 +1508,7 @@ function updateTags(cam) {
   const v = tagInfo(a), key = v.u + locked;
   if (key !== tagS.key) {
     tagS.key = key; card.style.display = 'block';
-    card.innerHTML = `<b>${v.n}</b>${v.d}<div class="pr">₩${v.w.toLocaleString('ko-KR')}</div><small>2026년 12월 IKEA 코리아 기준</small><br><i>IKEA에서 보기 ↗</i>${locked ? ' <small>(단축키 O)</small>' : ''}`;
+    card.innerHTML = `<b>${v.n}</b>${v.d}<div class="pr">₩${v.w.toLocaleString('ko-KR')}${v.from ? '~' : ''}</div><small>2026년 12월 ${v.s ?? 'IKEA 코리아'} 기준${v.from ? ' · 사이즈 옵션에 따라 다름' : ''}</small><br><i>${v.s ?? 'IKEA'}에서 보기 ↗</i>${locked ? ' <small>(단축키 O)</small>' : ''}`;
   }
   const cw = card.offsetWidth, ch = card.offsetHeight;
   let x = a.sx + 24, y = a.sy - ch / 2; if (x + cw > W - 10) x = a.sx - 24 - cw;
