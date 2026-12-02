@@ -38,6 +38,14 @@
   #help .panel { padding:26px 30px; max-width:min(420px,88vw); text-align:center; }
   #help h1 { margin:0 0 6px; font-size:22px; }
   #help p { margin:6px 0; font-size:14px; line-height:1.6; }
+  #skipWrap { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:14px; font-size:13px; cursor:pointer; }
+  #skipWrap input { position:absolute; opacity:0; pointer-events:none; }
+  #skipWrap .sw { width:38px; height:22px; border-radius:11px; background:rgba(38,50,61,.25); position:relative; transition:background .15s; flex:none; }
+  #skipWrap .sw::after { content:''; position:absolute; left:2px; top:2px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .15s; }
+  #skipWrap input:checked + .sw { background:#1fa35a; }
+  #skipWrap input:checked + .sw::after { transform:translateX(16px); }
+  #skipWrap input:focus-visible + .sw { outline:2px solid #0058a3; outline-offset:2px; }
+  #helpBtn { padding:9px 12px; font-weight:600; }
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
@@ -93,6 +101,7 @@
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
   <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
+  <button id="helpBtn" class="panel" title="조작법 안내 다시 보기" aria-label="조작법 안내 다시 보기">❓</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
 </div>
 <div id="tags"></div>
@@ -130,6 +139,7 @@
       <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
+    <label id="skipWrap"><input type="checkbox" id="skipHelp"><span class="sw"></span>다시 보지 않기</label>
     <button id="start">들어가기</button>
   </div>
 </div>
@@ -1428,7 +1438,15 @@ for (const r of ROOMS) {
   const b = document.createElement('button'); b.textContent = r.name; b.dataset.id = r.id;
   b.onclick = () => teleport(...r.tp); $('rooms').appendChild(b);
 }
-$('start').onclick = () => { $('help').style.display = 'none'; if (matchMedia('(pointer:fine)').matches) canvas.requestPointerLock?.(); };
+// 안내 창: '다시 보지 않기'를 켜고 들어가면 이 브라우저에서는 다음부터 안내 창을 띄우지 않는다 (❓ 버튼으로 다시 열어 끌 수 있음)
+const SKIP_KEY = 'house3d.skipHelp';
+const skipSaved = () => { try { return localStorage.getItem(SKIP_KEY) === '1'; } catch (e) { return false; } };
+if (skipSaved()) { $('help').style.display = 'none'; $('skipHelp').checked = true; }
+$('start').onclick = () => {
+  try { if ($('skipHelp').checked) localStorage.setItem(SKIP_KEY, '1'); else localStorage.removeItem(SKIP_KEY); } catch (e) {}
+  $('help').style.display = 'none'; if (mode === 'walk' && matchMedia('(pointer:fine)').matches) canvas.requestPointerLock?.()?.catch?.(() => {});
+};
+$('helpBtn').onclick = (e) => { if (document.pointerLockElement) document.exitPointerLock(); $('skipHelp').checked = skipSaved(); $('help').style.display = 'flex'; e.currentTarget.blur(); };
 
 function nearDoor() {      // 지금 상호작용할 수 있는 대상 (문 · 옷장 · 냉장고 · 소파)
   if (player.sit) return player.sit.obj;
