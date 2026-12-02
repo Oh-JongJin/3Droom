@@ -41,7 +41,21 @@
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
-  #uiToggle, #night, #lights { padding:9px 12px; font-weight:600; }
+  #uiToggle, #night, #lights, #tagsBtn { padding:9px 12px; font-weight:600; }
+  body.tags #tagsBtn { background:var(--ink); color:#fff; }
+  #tags { position:fixed; inset:0; pointer-events:none; display:none; }
+  body.tags #tags { display:block; }
+  .tag { position:absolute; left:0; top:0; width:30px; height:30px; margin:-15px 0 0 -15px; padding:0; border-radius:50%;
+    background:rgba(20,26,32,.3); pointer-events:auto; display:none; place-items:center; }
+  .tag:hover { background:rgba(20,26,32,.45); }
+  .tag::after { content:''; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.45); transition:transform .15s; }
+  .tag.on { background:rgba(20,26,32,.5); } .tag.on::after { transform:scale(1.3); }
+  #pcard { position:fixed; left:0; top:0; width:236px; padding:12px 14px; display:none; font-size:12.5px; line-height:1.45; z-index:5; }
+  #pcard b { display:block; font-size:14px; letter-spacing:.2px; }
+  #pcard .pr { font-size:18px; font-weight:700; margin:6px 0 2px; }
+  #pcard small { opacity:.6; font-size:11px; }
+  #pcard a { display:inline-block; margin-top:8px; color:#0058a3; font-weight:600; text-decoration:none; }
+  body.noui #tags, body.noui #pcard { display:none !important; }
   body.noui #top > :not(#uiToggle), body.noui #map, body.noui #hint, body.noui #door, body.noui .skill, body.noui #aim { display:none !important; }
   body.noui #uiToggle { margin-left:auto; opacity:.4; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
@@ -74,9 +88,12 @@
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
+  <button id="tagsBtn" class="panel" title="IKEA 제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
 </div>
+<div id="tags"></div>
+<div id="pcard" class="panel"></div>
 <div id="flash"></div>
 <div id="aim"></div>
 <button id="spell" class="panel skill" aria-label="익스펙토 페트로눔" title="익스펙토 페트로눔">
@@ -854,7 +871,7 @@ addBed(4.44, 7.1 - .01 - .8, 0);   // 방 1: 머리맡을 방 2 쪽(오른쪽) �
   scene.traverse(o => { if (o.isMesh && o.material === wh && o.geometry.parameters?.height === lg) o.material = legM; });   // 다리는 따로(결 방향이 세로)
   const skins = [[wh, oakTex(7)], [whD, oakTex(23)], [legM, oakTex(41, true)]];
   const setSkin = () => { for (const [m, t] of skins) { m.map = oak ? t : null; m.color.set(oak ? 0xffffff : (m === whD ? 0xfcfcfa : 0xf7f7f4)); m.roughness = oak ? .62 : .45; m.needsUpdate = true; } edge.color.set(oak ? 0xb9a78c : 0xdedcd6); };
-  doors.push({ action: () => { oak = !oak; setSkin(); }, text: () => `TV장식장 색상 바꾸기 (${oak ? '화이트' : '화이트스테인드 오크'})`, locked: false, x: tx, y: .3, z: zf, range: 1.3, aim: .6 });
+  doors.push({ action: () => { oak = !oak; env.oak = oak; setSkin(); }, text: () => `TV장식장 색상 바꾸기 (${oak ? '화이트' : '화이트스테인드 오크'})`, locked: false, x: tx, y: .3, z: zf, range: 1.3, aim: .6 });
   // TV
   const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d');
   const sky = g.createLinearGradient(0, 0, 0, 270); sky.addColorStop(0, '#27405f'); sky.addColorStop(.6, '#d98a5a'); sky.addColorStop(1, '#f2c98a'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
@@ -1425,8 +1442,72 @@ function toggleAllLights() {      // 하나라도 켜져 있으면 전부 끄고
 }
 $('lights').onclick = (e) => { toggleAllLights(); e.currentTarget.blur(); };
 
+/* ───────────── 제품 정보 점 (IKEA 갤러리 방식): 점을 누르거나 화면 중앙에 두면 제품명 · 가격 · 링크 카드가 뜬다 ───────────── */
+const IK = 'https://www.ikea.com/kr/ko/p/';
+const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
+  { n: 'MALMKÖPING 말름셰핑', d: '2인용소파, 티블레뷔 그레이그린 · 폭 180 cm', w: 749000, u: 'malmkoeping-2-seat-sofa-tibbleby-grey-green-s99626296', p: [2.995, .78, .95] },
+  { n: 'RÖDFLIK 뢰드플리크', d: '플로어스탠드/독서등, 그레이그린 · 높이 140 cm', w: 49900, u: 'roedflik-floor-reading-lamp-grey-green-20563579', p: [1.42, 1.15, .3] },
+  { n: 'UTVISNING 우트비스닝', d: '게이밍책상+선반, 물푸레나무 무늬/화이트 · 120x60 cm', w: 149000, u: 'utvisning-gaming-desk-with-shelf-ash-effect-white-80586399', p: [1.5, .78, 1.1] },
+  { n: 'BESTÅ 베스토', d: 'TV장식장+도어, 화이트/라프비켄/스투바르프 화이트 · 120x42x48 cm', w: 186000, u: 'besta-tv-bench-with-doors-white-lappviken-stubbarp-white-s69432068', p: [2.7, .5, 3.1],
+    alt: { d: 'TV장식장+도어, 화이트스테인 참나무무늬/라프비켄/스투바르프 · 120x42x48 cm', u: 'besta-tv-bench-with-doors-white-stained-oak-effect-lappviken-stubbarp-white-stained-oak-effect-s39432084' } },
+  { n: 'KALLAX 칼락스', d: '선반유닛, 화이트 · 77x147 cm', w: 109000, u: 'kallax-shelving-unit-white-20351884', p: [4.305, 1.3, 1.69] },
+  { n: 'ALEX 알렉스', d: '책상, 화이트 · 100x48 cm', w: 149000, u: 'alex-desk-white-30473559', p: [1.25, .8, 4.6] },
+  { n: 'EMMISLÖV 엠미슬뢰브', d: '쿠션형스툴, 비슬레 다크그레이 · 지름 43 × 높이 43 cm', w: 44900, u: 'emmisloev-pouffe-vissle-dark-grey-10572739', p: [1.64, .46, 4.6] },
+  { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm (2개 배치)', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', p: [6.58, 1.45, 5.9] },
+  { n: 'JONAXEL 요낙셀', d: '선반유닛, 화이트 · 80x38x160 cm', w: 70000, u: 'jonaxel-shelving-unit-white-70431317', p: [8.76, 1.25, 2.466] },
+  { n: 'TÅGARP 토가르프', d: '상향식플로어스탠드, 블랙/화이트 · 높이 180 cm', w: 19900, u: 'tagarp-floor-uplighter-black-white-80464053', p: [5.8, 1.45, 4.0] },
+];
+const tagS = { on: false, pinned: null, active: null, key: '' }, tagV = new THREE.Vector3();
+for (const q of PRODUCTS) {
+  const b = document.createElement('button'); b.className = 'tag'; b.setAttribute('aria-label', q.n + ' 제품 정보');
+  b.onclick = () => { tagS.pinned = tagS.pinned === q ? null : q; b.blur(); };
+  $('tags').appendChild(b); q.el = b;
+}
+function toggleTags() {
+  tagS.on = document.body.classList.toggle('tags'); tagS.pinned = null;
+  if (!tagS.on) { tagS.active = null; tagS.key = ''; $('pcard').style.display = 'none'; }
+}
+$('tagsBtn').onclick = (e) => { toggleTags(); e.currentTarget.blur(); };
+const tagInfo = (q) => (q.alt && env.oak) ? { ...q, ...q.alt } : q;
+function wallBetween(ax, az, bx, bz) {      // 플레이어와 점 사이를 벽(닫힌 문 포함)이 가로막는지 — 평면에서 선분 교차로 판정
+  const cr = (x1, z1, x2, z2, x3, z3) => (x2 - x1) * (z3 - z1) - (z2 - z1) * (x3 - x1);
+  for (const c of colliders) {
+    if (c.r < .05 || (c.door && c.door.open)) continue;
+    if (cr(ax, az, bx, bz, c.ax, c.az) * cr(ax, az, bx, bz, c.bx, c.bz) < 0 && cr(c.ax, c.az, c.bx, c.bz, ax, az) * cr(c.ax, c.az, c.bx, c.bz, bx, bz) < 0) return true;
+  }
+  return false;
+}
+function updateTags(cam) {
+  if (!tagS.on) return;
+  const W = innerWidth, Hh = innerHeight, walk = mode === 'walk'; let gaze = null, gd = 80;
+  for (const q of PRODUCTS) {
+    tagV.set(...q.p).project(cam);
+    let vis = tagV.z < 1 && Math.abs(tagV.x) < 1 && Math.abs(tagV.y) < 1;
+    if (vis && walk) vis = Math.hypot(q.p[0] - player.x, q.p[2] - player.z) < 7.5 && !wallBetween(player.x, player.z, q.p[0], q.p[2]);
+    q.vis = vis; q.el.style.display = vis ? 'grid' : 'none'; if (!vis) continue;
+    q.sx = (tagV.x + 1) / 2 * W; q.sy = (1 - tagV.y) / 2 * Hh;
+    q.el.style.transform = `translate(${q.sx.toFixed(1)}px,${q.sy.toFixed(1)}px)`;
+    const k = Math.hypot(q.sx - W / 2, q.sy - Hh / 2); if (walk && k < gd) { gd = k; gaze = q; }
+  }
+  if (tagS.pinned && !tagS.pinned.vis) tagS.pinned = null;
+  const a = tagS.pinned ?? gaze, card = $('pcard'); tagS.active = a;
+  for (const q of PRODUCTS) q.el.classList.toggle('on', q === a);
+  if (!a) { if (tagS.key) { tagS.key = ''; card.style.display = 'none'; } return; }
+  const v = tagInfo(a), key = v.u;
+  if (key !== tagS.key) {
+    tagS.key = key; card.style.display = 'block';
+    card.innerHTML = `<b>${v.n}</b>${v.d}<div class="pr">₩${v.w.toLocaleString('ko-KR')}</div><small>2026년 12월 IKEA 코리아 기준</small><br><a href="${IK + v.u}" target="_blank" rel="noopener">IKEA에서 보기 ↗</a> <small class="mouse-only">(단축키 O)</small>`;
+  }
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  let x = a.sx + 24, y = a.sy - ch / 2; if (x + cw > W - 10) x = a.sx - 24 - cw;
+  card.style.transform = `translate(${Math.max(10, x).toFixed(1)}px,${Math.max(60, Math.min(Hh - ch - 10, y)).toFixed(1)}px)`;
+}
+canvas.addEventListener('pointerdown', () => { tagS.pinned = null; });
+
 addEventListener('keydown', (e) => {
   keys.add(e.code);
+  if (e.code === 'KeyP' && !e.repeat) toggleTags();
+  if (e.code === 'KeyO' && !e.repeat && tagS.active) window.open(IK + tagInfo(tagS.active).u, '_blank', 'noopener');
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
@@ -1714,10 +1795,11 @@ function frame(now) {
     updateWand(dt, now);
     renderer.render(scene, walkCam);
     if (wand.k > .02) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(wandScene, wandCam); renderer.autoClear = true; }
+    updateTags(walkCam);
   } else {
     $('door').style.display = 'none'; $('hint').style.opacity = 0;
     if (hlPrev) { setHL(hlPrev, 0); hlPrev = null; }
-    updateWand(dt, now); orbit.update(); renderer.render(scene, orbitCam);
+    updateWand(dt, now); orbit.update(); renderer.render(scene, orbitCam); updateTags(orbitCam);
   }
 
   const r = mode === 'walk' ? roomAt(player.x, player.z) : null, id = mode === 'orbit' ? 'orbit' : (r?.id ?? 'stair');
@@ -1731,7 +1813,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__house = { player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
+window.__house = { toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
 </script>
 </body>
 </html>
