@@ -536,27 +536,52 @@ blockCollider(6.1, 1.3, 8.1, 1.85);
   { const sp = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 10), std({ color: 0xb9bcc2, roughness: 1 })); sp.position.set(ex - .1, 1.6, shz - .07); scene.add(sp); }
   { const d = new THREE.Mesh(new THREE.CircleGeometry(.05, 16), chrome); d.rotation.x = -Math.PI / 2; d.position.set(8.25, .004, 5.3); scene.add(d); }   // 바닥 배수구
 }
-// 세탁실 (사진 기준): 안쪽 벽에 가스보일러, 그 앞에 짙은 회색 드럼세탁기
+// 세탁실: 안쪽 벽에 가스보일러, 그 앞에 삼성 비스포크 그랑데 AI 세탁기 WF21CB6650BW(21 kg, 686 × 984 × 796 mm) 위에 건조기 DV17CB6600BW(17 kg, 686 × 984 × 840 mm)를 직렬 설치 — 전체 높이 1,968 mm
 {
-  const wx = .45, wz = 6.1, gp = std({ color: 0x5a5d62, roughness: .35, metalness: .5 }), gpD = std({ color: 0x3f4246, roughness: .4, metalness: .5 });
-  { const b = new THREE.Mesh(new RoundedBoxGeometry(.6, .85, .6, 4, .02), gp); b.position.set(wx, .425, wz); scene.add(b); }
-  const fz = wz - .3;                                                                       // 앞면(문 쪽)
-  box(.6, .13, .004, wx, .78, fz - .002, gpD); box(.2, .07, .004, wx - .17, .78, fz - .005, std({ color: 0x4a4d52, roughness: .4 }));   // 조작부 · 세제함
-  { const k = cyl(.035, .02, wx + .02, .78, fz - .012, M.inox, 20); k.rotation.x = Math.PI / 2; } box(.11, .05, .003, wx + .19, .78, fz - .006, std({ color: 0x101214, roughness: .2 })); box(.03, .016, .002, wx + .2, .785, fz - .008, new THREE.MeshBasicMaterial({ color: 0x7dff9a }));
-  for (const [r, m, o] of [[.215, M.inox, .004], [.19, gpD, .008], [.15, std({ color: 0x0b0c0e, roughness: .08 }), .012]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), m); d.position.set(wx, .4, fz - o); d.rotation.y = Math.PI; scene.add(d); }
-  box(.03, .08, .012, wx + .19, .4, fz - .014, gpD);                                        // 문 손잡이
-  // 세탁기 위: 세제 · 물티슈 · 수건 바구니
-  { const m = new THREE.Mesh(new RoundedBoxGeometry(.13, .24, .09, 4, .025), std({ color: 0x8fc4e0, roughness: .4 })); m.position.set(wx - .02, .97, wz - .12); scene.add(m); cyl(.02, .03, wx - .02, 1.105, wz - .12, std({ color: 0x2a5fb0 }), 12); }
-  { const m = new THREE.Mesh(new RoundedBoxGeometry(.1, .2, .05, 4, .02), std({ color: 0x4a3fa8, roughness: .5 })); m.position.set(wx - .22, .95, wz - .14); m.rotation.z = .12; scene.add(m); }
-  box(.17, .05, .11, wx + .02, .875, wz - .2, std({ color: 0x8fd44a, roughness: .6 })); cyl(.05, .11, wx - .13, .905, wz - .2, std({ color: 0xf2f2ee, roughness: .5 }), 14);
-  box(.18, .16, .2, wx + .12, .93, wz + .08, std({ color: 0x55585c, roughness: .7 })); { const m = new THREE.Mesh(new RoundedBoxGeometry(.24, .16, .26, 4, .06), std({ color: 0xf4f3ef, roughness: 1 })); m.position.set(wx + .14, .95, wz - .1); scene.add(m); }
-  blockCollider(.15, wz - .3, .75, wz + .3);
+  const wx = .47, WW = .686, UH = .984, fz = 5.66;                                           // 앞면(문 쪽, -z)을 맞춰 쌓음. 뒤는 사선 벽이 시작되는 곳(z≈6.5)까지
+  const wsh = std({ color: 0xf4f4f1, roughness: .32 }), ring = std({ color: 0xd9dadb, roughness: .25, metalness: .6 }), blk = std({ color: 0x0b0c0e, roughness: .06 }), pnl = std({ color: 0xe9e9e6, roughness: .3 });
+  for (const [k, dep] of [[0, .796], [1, .84]]) {                                             // 0 = 세탁기(아래), 1 = 건조기(위)
+    const y0 = k * UH + (k ? 0 : .012), yc = y0 + UH / 2;
+    { const b = new THREE.Mesh(new RoundedBoxGeometry(WW, UH - .012, dep, 4, .025), wsh); b.position.set(wx, yc, fz + dep / 2); scene.add(b); }
+    box(WW - .03, .11, .004, wx, y0 + UH - .085, fz - .002, pnl);                              // 위쪽 조작부
+    { const d = cyl(.045, .022, wx + .04, y0 + UH - .085, fz - .012, ring, 28); d.rotation.x = Math.PI / 2; const e = cyl(.03, .024, wx + .04, y0 + UH - .085, fz - .013, blk, 24); e.rotation.x = Math.PI / 2; }   // 다이얼
+    box(.13, .045, .003, wx + .2, y0 + UH - .085, fz - .005, blk); box(.05, .014, .002, wx + .2, y0 + UH - .08, fz - .007, new THREE.MeshBasicMaterial({ color: 0x9fd8ff }));   // 표시창
+    if (!k) box(.2, .075, .004, wx - .2, y0 + UH - .085, fz - .004, wsh);                        // 세제함
+    for (const [r, m, o] of [[.265, ring, .006], [.235, blk, .012], [.17, std({ color: 0x1a1d22, roughness: .1, metalness: .3 }), .016]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 48), m); d.position.set(wx, y0 + .42, fz - o); d.rotation.y = Math.PI; scene.add(d); }   // 둥근 문 (크롬 테 · 검은 유리)
+    box(.025, .1, .014, wx + .245, y0 + .42, fz - .014, ring);                                  // 문 손잡이
+    if (!k) for (const sx of [-1, 1]) cyl(.022, .012, wx + sx * .29, .006, fz + .08, std({ color: 0x2a2c30 }), 12);
+  }
+  box(WW - .01, .008, .02, wx, UH + .002, fz + .012, ring);                                     // 직렬 설치 키트 이음새
+  blockCollider(wx - WW / 2, fz, wx + WW / 2, fz + .84);
   // 벽걸이 가스보일러 + 연통 · 배관
   const bx0 = .6, bz = 6.82, wh = std({ color: 0xf2f2ef, roughness: .45 }), al = std({ color: 0xb9bcc0, roughness: .35, metalness: .75 });
   { const b = new THREE.Mesh(new RoundedBoxGeometry(.4, .68, .24, 4, .015), wh); b.position.set(bx0, 1.52, bz); scene.add(b); }
   box(.14, .06, .003, bx0, 1.62, bz - .122, std({ color: 0xc8382e, roughness: .6 })); box(.1, .07, .003, bx0, 1.47, bz - .122, std({ color: 0xf0d84a, roughness: .6 })); box(.12, .04, .003, bx0, 1.25, bz - .122, std({ color: 0x2a2c30, roughness: .3 }));   // 표지 · 조절부
   cyl(.045, .44, bx0 - .06, 2.08, bz, al, 16); cyl(.03, .44, bx0 + .08, 2.08, bz + .02, al, 14); for (let k = 0; k < 9; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.046, .004, 5, 16), al); r.rotation.x = Math.PI / 2; r.position.set(bx0 - .06, 1.9 + k * .045, bz); scene.add(r); }   // 주름 연통
   for (const [k, c] of [[-.14, 0xc9a24a], [-.07, 0xb9bcc0], [0, 0xb9bcc0], [.07, 0xc9a24a], [.14, 0xb9bcc0]]) cyl(.009, 1.0, bx0 + k, .68, bz + .03, std({ color: c, roughness: .35, metalness: .7 }), 8);   // 아래 배관
+}
+
+/* ───────────── 에어컨: 삼성 비스포크 Q9000 멀티형 2in1 (스탠드 + 벽걸이). 실내기 치수는 제품 페이지에 없어 대략값 —
+   스탠드 약 36 × 183 × 30 cm: 거실 북동쪽 구석(소파와 계단실 쪽 벽 사이) / 벽걸이 약 82 × 30 × 22 cm: 방 1 창 옆 외벽 위쪽 ───────────── */
+{
+  const wh = std({ color: 0xf6f6f3, roughness: .35 }), gr = std({ color: 0xdadbdc, roughness: .4, metalness: .3 }), dk = std({ color: 0x24272b, roughness: .5 });
+  // 스탠드형 (앞면이 방 안쪽 +z)
+  const ax = 4.17, az = .3, AH = 1.83;
+  { const b = new THREE.Mesh(new RoundedBoxGeometry(.36, AH, .3, 6, .13), wh); b.position.set(ax, AH / 2 + .02, az); scene.add(b); }
+  cyl(.16, .02, ax, .01, az, gr, 32);
+  for (const y of [1.56, 1.18]) {                                                              // 둥근 바람문 2개
+    for (const [r, m, o] of [[.135, gr, .151], [.118, wh, .154], [.05, gr, .157]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), m); d.position.set(ax, y, az + o); scene.add(d); }
+    for (let k = 0; k < 10; k++) { const f = box(.006, .068, .002, ax, y, az + .156, gr); f.geometry.translate(0, .084, 0); f.rotation.z = k * Math.PI / 5; }   // 날개
+  }
+  box(.09, .012, .002, ax, .86, az + .152, dk); box(.3, .32, .002, ax, .3, az + .151, gr);      // 표시부 · 아래 흡입 그릴
+  blockCollider(ax - .18, az - .15, ax + .18, az + .15);
+  // 벽걸이형 (방 1 아래쪽 외벽, 창과 오른쪽 벽 사이 · 앞면이 -z)
+  const bx = 3.92, by = 2.08, bz = 7.1 - .11;
+  { const b = new THREE.Mesh(new RoundedBoxGeometry(.82, .3, .215, 5, .06), wh); b.position.set(bx, by, bz); scene.add(b); }
+  { const f = box(.76, .05, .012, bx, by - .125, bz - .085, gr); f.rotation.x = .5; }           // 바람 날개
+  box(.7, .006, .16, bx, by + .152, bz, dk);                                                     // 위쪽 흡입구
+  box(.05, .012, .002, bx + .3, by - .06, bz - .109, new THREE.MeshBasicMaterial({ color: 0xbfe6ff }));
+  { const c = cyl(.022, .28, bx + .43, by - .1, bz + .06, wh, 12); c.rotation.z = .0; }          // 배관 커버
 }
 
 /* ───────────── 가구: IKEA MALMKÖPING 말름셰핑 2인용 소파 (티블레뷔 그레이그린) ─────────────
@@ -1453,6 +1478,9 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', p: [6.58, 1.45, 6.495] },
   { n: 'JONAXEL 요낙셀', d: '선반유닛, 화이트 · 80x38x160 cm', w: 70000, u: 'jonaxel-shelving-unit-white-70431317', p: [8.76, 1.25, 2.466] },
   { n: '[이웃집 토토로] 2027 벽걸이 캘린더', d: '도토리숲 · 실측 36.5 × 54 cm', w: 12000, s: '도토리숲', u: 'dotori-138201589', url: 'https://www.dotorisup.com/product/detail/138201589', p: [6.45, 1.45, 4.12] },
+  { n: '삼성 비스포크 그랑데 AI 세탁기 + 건조기', d: 'WF21CB6650BW 21 kg + DV17CB6600BW 17 kg · 직렬 설치 68.6 × 196.8 × 84 cm', w: 1865800, s: '쿠팡', u: 'coupang-8279277652', url: 'https://www.coupang.com/vp/products/8279277652?itemId=23868097582&vendorItemId=90891197855', p: [.47, 1.0, 5.63] },
+  { n: '삼성 비스포크 Q9000 멀티형 에어컨', d: '스탠드 + 벽걸이 2in1 인버터 (스탠드형)', w: 1199000, s: '쿠팡', u: 'coupang-7322086842', url: 'https://www.coupang.com/vp/products/7322086842?itemId=18781925174&vendorItemId=77172346534', p: [4.17, 1.36, .47] },
+  { n: '삼성 비스포크 Q9000 멀티형 에어컨', d: '스탠드 + 벽걸이 2in1 인버터 (벽걸이형)', w: 1199000, s: '쿠팡', u: 'coupang-7322086842', url: 'https://www.coupang.com/vp/products/7322086842?itemId=18781925174&vendorItemId=77172346534', p: [3.92, 2.08, 6.87] },
   { n: 'TÅGARP 토가르프', d: '상향식플로어스탠드, 블랙/화이트 · 높이 180 cm', w: 19900, u: 'tagarp-floor-uplighter-black-white-80464053', p: [5.8, 1.45, 4.0] },
 ];
 const tagS = { on: false, pinned: null, hover: null, tm: 0, active: null, key: '' }, tagV = new THREE.Vector3();
