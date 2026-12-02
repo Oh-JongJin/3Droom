@@ -65,9 +65,8 @@
   #pcard { cursor:pointer; }
   #pcard:hover { background:#fff; }
   #pcard i { display:inline-block; margin-top:8px; color:#0058a3; font-weight:600; font-style:normal; }
-  body.tags.locked:not(.noui) #aim { display:block !important; }
-  body.noui #tags, body.noui #pcard { display:none !important; }
-  body.noui #top > :not(#uiToggle), body.noui #map, body.noui #hint, body.noui #door, body.noui .skill, body.noui #aim { display:none !important; }
+  body.tags.locked #aim { display:block !important; }
+  body.noui #top > :not(#uiToggle), body.noui #map { display:none !important; }   /* UI 끄기: 상단 버튼과 미니맵만 숨김 (상호작용 안내 · 제품 점 · 마법 버튼은 그대로) */
   body.noui #uiToggle { margin-left:auto; opacity:.4; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
     box-shadow:0 0 0 1.5px rgba(0,0,0,.55); pointer-events:none; display:none; }
