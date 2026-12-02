@@ -1348,7 +1348,6 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
     for (const x of [-.17, .17]) for (const z of [-.17, .17]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.016, .012, .43, 10), leg); l.position.set(x, .215, z); c.add(l); }
     blockCollider(tx + sx * off - .2, tz - .2, tx + sx * off + .2, tz + .2);
   }
-  cyl(.06, .12, tx, .81, tz, std({ color: 0xdfe8ea, roughness: .15, transparent: true, opacity: .6 }), 16);   // 유리 화병
 }
 { // 식탁 옆 벽(방 2 쪽 벽)의 벽걸이 캘린더 — 실측 가로 36.5 × 세로 54 cm, 식탁 중심 위, 윗변 높이 1.72 m
   const cw = .365, chh = .54, cx = 6.45, cy = 1.45, zw = 4.2 - T_INT / 2;
