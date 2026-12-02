@@ -54,7 +54,10 @@
   #pcard b { display:block; font-size:14px; letter-spacing:.2px; }
   #pcard .pr { font-size:18px; font-weight:700; margin:6px 0 2px; }
   #pcard small { opacity:.6; font-size:11px; }
-  #pcard a { display:inline-block; margin-top:8px; color:#0058a3; font-weight:600; text-decoration:none; }
+  #pcard { cursor:pointer; }
+  #pcard:hover { background:#fff; }
+  #pcard i { display:inline-block; margin-top:8px; color:#0058a3; font-weight:600; font-style:normal; }
+  body.tags.locked:not(.noui) #aim { display:block !important; }
   body.noui #tags, body.noui #pcard { display:none !important; }
   body.noui #top > :not(#uiToggle), body.noui #map, body.noui #hint, body.noui #door, body.noui .skill, body.noui #aim { display:none !important; }
   body.noui #uiToggle { margin-left:auto; opacity:.4; }
@@ -1457,14 +1460,21 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'JONAXEL 요낙셀', d: '선반유닛, 화이트 · 80x38x160 cm', w: 70000, u: 'jonaxel-shelving-unit-white-70431317', p: [8.76, 1.25, 2.466] },
   { n: 'TÅGARP 토가르프', d: '상향식플로어스탠드, 블랙/화이트 · 높이 180 cm', w: 19900, u: 'tagarp-floor-uplighter-black-white-80464053', p: [5.8, 1.45, 4.0] },
 ];
-const tagS = { on: false, pinned: null, active: null, key: '' }, tagV = new THREE.Vector3();
+const tagS = { on: false, pinned: null, hover: null, tm: 0, active: null, key: '' }, tagV = new THREE.Vector3();
+const tagLeave = () => { clearTimeout(tagS.tm); tagS.tm = setTimeout(() => { tagS.hover = null; }, 250); };   // 점에서 팝업으로 마우스를 옮길 시간을 준다
+const openTag = () => { if (tagS.active) window.open(IK + tagInfo(tagS.active).u, '_blank', 'noopener'); };
+$('pcard').addEventListener('pointerenter', () => clearTimeout(tagS.tm)); $('pcard').addEventListener('pointerleave', tagLeave);
+$('pcard').onclick = openTag;      // 팝업을 누르면 제품 페이지 열기
+document.addEventListener('pointerlockchange', () => document.body.classList.toggle('locked', !!document.pointerLockElement));
 for (const q of PRODUCTS) {
   const b = document.createElement('button'); b.className = 'tag'; b.setAttribute('aria-label', q.n + ' 제품 정보');
-  b.onclick = () => { tagS.pinned = tagS.pinned === q ? null : q; b.blur(); };
+  b.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') tagS.pinned = tagS.pinned === q ? null : q; });   // 터치: 점을 누르면 팝업 고정
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(tagS.tm); tagS.hover = q; } });          // PC: 마우스를 올리면 팝업
+  b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') tagLeave(); });
   $('tags').appendChild(b); q.el = b;
 }
 function toggleTags() {
-  tagS.on = document.body.classList.toggle('tags'); tagS.pinned = null;
+  tagS.on = document.body.classList.toggle('tags'); tagS.pinned = tagS.hover = null;
   if (!tagS.on) { tagS.active = null; tagS.key = ''; $('pcard').style.display = 'none'; }
 }
 $('tagsBtn').onclick = (e) => { toggleTags(); e.currentTarget.blur(); };
@@ -1479,7 +1489,7 @@ function wallBetween(ax, az, bx, bz) {      // 플레이어와 점 사이를 벽
 }
 function updateTags(cam) {
   if (!tagS.on) return;
-  const W = innerWidth, Hh = innerHeight, walk = mode === 'walk'; let gaze = null, gd = 80;
+  const W = innerWidth, Hh = innerHeight, walk = mode === 'walk', locked = !!document.pointerLockElement; let gaze = null, gd = 20;   // 시점 고정(마우스 잠금) 중에는 화면 중앙의 조준점이 마우스 역할
   for (const q of PRODUCTS) {
     tagV.set(...q.p).project(cam);
     let vis = tagV.z < 1 && Math.abs(tagV.x) < 1 && Math.abs(tagV.y) < 1;
@@ -1487,16 +1497,17 @@ function updateTags(cam) {
     q.vis = vis; q.el.style.display = vis ? 'grid' : 'none'; if (!vis) continue;
     q.sx = (tagV.x + 1) / 2 * W; q.sy = (1 - tagV.y) / 2 * Hh;
     q.el.style.transform = `translate(${q.sx.toFixed(1)}px,${q.sy.toFixed(1)}px)`;
-    const k = Math.hypot(q.sx - W / 2, q.sy - Hh / 2); if (walk && k < gd) { gd = k; gaze = q; }
+    const k = Math.hypot(q.sx - W / 2, q.sy - Hh / 2); if (locked && k < gd) { gd = k; gaze = q; }
   }
   if (tagS.pinned && !tagS.pinned.vis) tagS.pinned = null;
-  const a = tagS.pinned ?? gaze, card = $('pcard'); tagS.active = a;
+  if (tagS.hover && !tagS.hover.vis) tagS.hover = null;
+  const a = locked ? gaze : (tagS.pinned ?? tagS.hover), card = $('pcard'); tagS.active = a;
   for (const q of PRODUCTS) q.el.classList.toggle('on', q === a);
   if (!a) { if (tagS.key) { tagS.key = ''; card.style.display = 'none'; } return; }
-  const v = tagInfo(a), key = v.u;
+  const v = tagInfo(a), key = v.u + locked;
   if (key !== tagS.key) {
     tagS.key = key; card.style.display = 'block';
-    card.innerHTML = `<b>${v.n}</b>${v.d}<div class="pr">₩${v.w.toLocaleString('ko-KR')}</div><small>2026년 12월 IKEA 코리아 기준</small><br><a href="${IK + v.u}" target="_blank" rel="noopener">IKEA에서 보기 ↗</a> <small class="mouse-only">(단축키 O)</small>`;
+    card.innerHTML = `<b>${v.n}</b>${v.d}<div class="pr">₩${v.w.toLocaleString('ko-KR')}</div><small>2026년 12월 IKEA 코리아 기준</small><br><i>IKEA에서 보기 ↗</i>${locked ? ' <small>(단축키 O)</small>' : ''}`;
   }
   const cw = card.offsetWidth, ch = card.offsetHeight;
   let x = a.sx + 24, y = a.sy - ch / 2; if (x + cw > W - 10) x = a.sx - 24 - cw;
@@ -1507,7 +1518,7 @@ canvas.addEventListener('pointerdown', () => { tagS.pinned = null; });
 addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyP' && !e.repeat) toggleTags();
-  if (e.code === 'KeyO' && !e.repeat && tagS.active) window.open(IK + tagInfo(tagS.active).u, '_blank', 'noopener');
+  if (e.code === 'KeyO' && !e.repeat) openTag();
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
