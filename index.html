@@ -1886,7 +1886,30 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__house = { toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
+/* ───────────── 자동 업데이트: 페이지를 열 때와 (홈 화면 앱처럼) 백그라운드에서 돌아올 때 서버의 최신 파일과 지금 실행 중인 코드를 비교해, 다르면 새로 받아 다시 연다 ───────────── */
+const upd = { last: 0, busy: false };
+async function checkUpdate() {
+  if (upd.busy || !location.protocol.startsWith('http') || Date.now() - upd.last < 30000) return false;
+  upd.busy = true; upd.last = Date.now();
+  try {
+    const url = location.origin + location.pathname;
+    const html = await (await fetch(url, { cache: 'no-store' })).text();
+    const pick = (re) => (html.match(re)?.[1] ?? '').replace(/\r/g, '');
+    const live = pick(/<script type="module">([\s\S]*?)<\/script>/) + pick(/<style>([\s\S]*?)<\/style>/);
+    const mine = document.querySelector('script[type="module"]').textContent + document.querySelector('style').textContent;
+    if (!live || live === mine) return false;
+    const sig = live.length + ':' + [...live].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+    let tried = null; try { tried = sessionStorage.getItem('house3d.upd'); sessionStorage.setItem('house3d.upd', sig); } catch (e) {}
+    if (tried === sig) return false;                           // 같은 버전으로 이미 한 번 새로 열었는데도 다르면 반복하지 않는다
+    await fetch(url, { cache: 'reload' });                     // 브라우저에 저장된 예전 파일을 최신으로 바꿔 놓고
+    location.reload(); return true;
+  } catch (e) { return false; } finally { upd.busy = false; }
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
+
+window.__house = { checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
 </script>
 </body>
 </html>
