@@ -1349,6 +1349,35 @@ addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.P
     blockCollider(tx + sx * off - .2, tz - .2, tx + sx * off + .2, tz + .2);
   }
 }
+{ // 식탁 위 스트링 파우치 (연노랑 극세사, 귀 달린 캐릭터 얼굴 자수) — 사진 기준: 납작한 찐빵 모양 몸통 · 위에서 조여 주름 잡힌 입구 · 양옆으로 늘어진 끈 2가닥과 매듭. 벽 쪽에 붙여 얼굴이 방 안쪽을 보게 둠
+  const g = new THREE.Group(); g.position.set(6.45 + .04, .75, 4.2 - T_INT / 2 - .5 + .3); g.rotation.y = Math.PI + .18; scene.add(g);
+  const fur = std({ color: 0xfaedc0, roughness: 1 }), furD = std({ color: 0xf1e0a6, roughness: 1 }), cordM = std({ color: 0xf3e2ae, roughness: .9 });
+  const put = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); g.add(e); return e; };
+  const DZ = .74;                                                                                   // 앞뒤로 살짝 납작
+  { const pts = [[0, 0], [.05, 0], [.07, .006], [.08, .022], [.083, .042], [.078, .064], [.064, .084], [.044, .098], [.026, .105], [.019, .109]].map(([r, y]) => new THREE.Vector2(r, y));
+    const body = put(new THREE.LatheGeometry(pts, 40), fur, 0, 0, 0); body.scale.z = DZ; }
+  for (let k = 0; k < 12; k++) {                                                                    // 조인 입구의 주름
+    const a = k / 12 * Math.PI * 2, e = put(new THREE.SphereGeometry(.0075, 10, 8), k % 2 ? fur : furD, Math.cos(a) * .02, .109, Math.sin(a) * .02 * DZ); e.scale.set(1.1, .9, 1.1);
+    const f = put(new THREE.SphereGeometry(.006, 8, 6), furD, Math.cos(a) * .034, .1, Math.sin(a) * .034 * DZ); f.scale.set(.7, 1.6, .7); f.rotation.z = -Math.cos(a) * .6; f.rotation.x = Math.sin(a) * .6;
+  }
+  put(new THREE.CylinderGeometry(.013, .017, .012, 16), furD, 0, .108, 0);
+  for (const sx of [-1, 1]) { const e = put(new THREE.SphereGeometry(.031, 20, 14), fur, sx * .05, .095, .01); e.scale.set(1.15, .78, .6); e.rotation.z = -sx * .45; }   // 둥근 귀
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const q = c.getContext('2d'); q.strokeStyle = q.fillStyle = '#3b2a22'; q.lineCap = 'round'; q.lineJoin = 'round';
+    q.lineWidth = 9; q.beginPath(); q.moveTo(48, 30); q.lineTo(84, 48); q.moveTo(208, 30); q.lineTo(172, 48); q.stroke();                     // 화난 눈썹
+    q.beginPath(); q.ellipse(66, 86, 13, 14, 0, 0, 7); q.fill(); q.beginPath(); q.ellipse(190, 86, 13, 14, 0, 0, 7); q.fill();              // 눈
+    q.lineWidth = 7; q.beginPath(); q.moveTo(104, 132); q.quadraticCurveTo(116, 142, 128, 124); q.quadraticCurveTo(140, 142, 152, 132); q.stroke(); q.beginPath(); q.moveTo(128, 124); q.lineTo(128, 114); q.stroke();   // 입
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const geo = new THREE.SphereGeometry(.0838, 24, 12, Math.PI / 2 - .62, 1.24, Math.PI / 2 - .2, .62);                                    // 몸통 곡면을 따라 붙는 자수 면
+    const face = put(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 1, depthWrite: false }), 0, .05, 0); face.scale.set(1, 1, DZ + .004); face.renderOrder = 1; }
+  { const tag = put(new THREE.BoxGeometry(.003, .016, .011), std({ color: 0xe9eef2, roughness: .6 }), .079, .024, .022); tag.rotation.z = -.2;
+    put(new THREE.SphereGeometry(.0035, 8, 6), std({ color: 0xf2dfa0, roughness: .8 }), .081, .025, .022); }                               // 옆 라벨
+  for (const sx of [-1, 1]) for (const k of [0, 1]) {                                                // 끈 2가닥씩: 입구 옆에서 몸통을 타고 내려와 테이블 위로
+    const o = (k - .5) * .008, end = .2 + k * .004;
+    const curve = new THREE.CatmullRomCurve3([[.022, .108, o * .5], [.05, .096, .02 + o], [.082, .06, .03 + o], [.094, .022, .034 + o], [.112, .004, .036 + o], [.15, .003, .03 + o * .6], [end, .003, .038]].map(([x, y, z]) => new THREE.Vector3(sx * x, y, z)));
+    put(new THREE.TubeGeometry(curve, 28, .0022, 6), cordM, 0, 0, 0);
+    if (k) { const kn = put(new THREE.SphereGeometry(.006, 10, 8), cordM, sx * (end + .004), .006, .038); kn.scale.set(1.3, .9, 1); put(new THREE.CylinderGeometry(.002, .0025, .012, 6), cordM, sx * (end + .014), .004, .038).rotation.z = Math.PI / 2; }
+  }
+}
 { // 식탁 옆 벽(방 2 쪽 벽)의 벽걸이 캘린더 — 실측 가로 36.5 × 세로 54 cm, 식탁 중심 위, 윗변 높이 1.72 m
   const cw = .365, chh = .54, cx = 6.45, cy = 1.45, zw = 4.2 - T_INT / 2;
   const t = new THREE.TextureLoader().load('assets/calendar.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
