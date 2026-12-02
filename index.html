@@ -564,24 +564,45 @@ blockCollider(6.1, 1.3, 8.1, 1.85);
 /* ───────────── 에어컨: 삼성 비스포크 Q9000 멀티형 2in1 (스탠드 + 벽걸이). 실내기 치수는 제품 페이지에 없어 대략값 —
    스탠드 약 36 × 183 × 30 cm: 거실 북동쪽 구석(소파와 계단실 쪽 벽 사이) / 벽걸이 약 82 × 30 × 22 cm: 방 1 창 옆 외벽 위쪽 ───────────── */
 {
-  const wh = std({ color: 0xf6f6f3, roughness: .35 }), gr = std({ color: 0xdadbdc, roughness: .4, metalness: .3 }), dk = std({ color: 0x24272b, roughness: .5 });
-  // 스탠드형 (앞면이 방 안쪽 +z)
-  const ax = 4.17, az = .3, AH = 1.83;
-  { const b = new THREE.Mesh(new RoundedBoxGeometry(.36, AH, .3, 6, .13), wh); b.position.set(ax, AH / 2 + .02, az); scene.add(b); }
-  cyl(.16, .02, ax, .01, az, gr, 32);
-  for (const y of [1.56, 1.18]) {                                                              // 둥근 바람문 2개
-    for (const [r, m, o] of [[.135, gr, .151], [.118, wh, .154], [.05, gr, .157]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 40), m); d.position.set(ax, y, az + o); scene.add(d); }
-    for (let k = 0; k < 10; k++) { const f = box(.006, .068, .002, ax, y, az + .156, gr); f.geometry.translate(0, .084, 0); f.rotation.z = k * Math.PI / 5; }   // 날개
+  const wh = std({ color: 0xf7f7f4, roughness: .28 }), wh2 = std({ color: 0xeeeeea, roughness: .4 }), gr = std({ color: 0xd3d5d7, roughness: .35, metalness: .35 }), dk = std({ color: 0x2a2d31, roughness: .55 });
+  const add = (g, m, x, y, z) => { const e = new THREE.Mesh(g, m); e.position.set(x, y, z); scene.add(e); return e; };
+  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const led = (txt) => new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(128, 64, (g) => { g.fillStyle = 'rgba(190,230,255,.95)'; g.font = '600 46px sans-serif'; g.textAlign = 'center'; g.shadowColor = '#9fd8ff'; g.shadowBlur = 8; g.fillText(txt, 64, 48); }) });
+  const slits = (n) => std({ roughness: .5, map: canvasTex(64, 512, (g) => { g.fillStyle = '#eceCE8'; g.fillRect(0, 0, 64, 512); g.fillStyle = '#9a9da1'; for (let k = 0; k < n; k++) g.fillRect(5, 4 + k * 512 / n, 54, 512 / n * .42); }) });
+
+  // ── 스탠드형: 모서리가 둥근 기둥 몸통 (앞면이 방 안쪽 +z)
+  const ax = 4.17, az = .3, AW = .36, AD = .3, AH = 1.83, R = .095, y0 = .025, fz = az + AD / 2;
+  { const sh = new THREE.Shape(), w = AW / 2, d = AD / 2;
+    sh.moveTo(-w + R, -d); sh.lineTo(w - R, -d); sh.quadraticCurveTo(w, -d, w, -d + R); sh.lineTo(w, d - R); sh.quadraticCurveTo(w, d, w - R, d); sh.lineTo(-w + R, d); sh.quadraticCurveTo(-w, d, -w, d - R); sh.lineTo(-w, -d + R); sh.quadraticCurveTo(-w, -d, -w + R, -d);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: AH - .016, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelOffset: -.008, bevelSegments: 3, curveSegments: 10 }); g.rotateX(-Math.PI / 2);
+    add(g, wh, ax, y0 + .008, az);
+    const gb = new THREE.ExtrudeGeometry(sh, { depth: .025, bevelEnabled: false, curveSegments: 8 }); gb.rotateX(-Math.PI / 2); gb.scale(.94, 1, .94); add(gb, dk, ax, 0, az); }   // 안으로 들어간 받침
+  const discTex = canvasTex(256, 256, (g) => { const q = g.createRadialGradient(128, 128, 20, 128, 128, 128); q.addColorStop(0, '#d9dadb'); q.addColorStop(.55, '#b4b7ba'); q.addColorStop(.9, '#7d8185'); q.addColorStop(1, '#5d6165'); g.fillStyle = q; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(60,64,68,.55)'; g.lineWidth = 2.5; for (const r of [62, 84, 106]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); } });
+  for (const y of [1.55, 1.2]) {                                                               // 둥근 서큘 바람문 2개: 테 · 오목한 안쪽 · 휘어진 날개 · 가운데 캡
+    add(new THREE.CircleGeometry(.132, 48), new THREE.MeshStandardMaterial({ map: discTex, roughness: .5 }), ax, y, fz + .0015);
+    { const t = add(new THREE.TorusGeometry(.136, .008, 10, 56), gr, ax, y, fz + .002); t.scale.z = .6; }
+    for (let k = 0; k < 12; k++) { const g = new THREE.BoxGeometry(.02, .082, .004); g.translate(0, .083, 0); const b = add(g, wh2, ax, y, fz + .005); b.rotation.z = k * Math.PI / 6; b.geometry.rotateY(.5); b.geometry.rotateZ(.22); }
+    { const c = add(new THREE.CylinderGeometry(.04, .044, .012, 32), wh, ax, y, fz + .007); c.rotation.x = Math.PI / 2; add(new THREE.CircleGeometry(.018, 24), gr, ax, y, fz + .0135); }
   }
-  box(.09, .012, .002, ax, .86, az + .152, dk); box(.3, .32, .002, ax, .3, az + .151, gr);      // 표시부 · 아래 흡입 그릴
+  add(new THREE.PlaneGeometry(.07, .035), led('24°'), ax, .96, fz + .002);                       // 온도 표시
+  add(new THREE.BoxGeometry(AW - 2 * R + .04, .0025, .002), gr, ax, .84, fz + .0005);            // 앞 패널 이음선
+  add(new THREE.BoxGeometry(.06, .006, .002), gr, ax, .78, fz + .001);
+  for (const sx of [-1, 1]) { const m = add(new THREE.PlaneGeometry(AD - 2 * R - .01, 1.25), slits(70), ax + sx * (AW / 2 + .0008), .78, az); m.rotation.y = sx * Math.PI / 2; }   // 옆면 흡입 그릴
   blockCollider(ax - .18, az - .15, ax + .18, az + .15);
-  // 벽걸이형 (방 1 아래쪽 외벽, 창과 오른쪽 벽 사이 · 앞면이 -z)
-  const bx = 3.92, by = 2.08, bz = 7.1 - .11;
-  { const b = new THREE.Mesh(new RoundedBoxGeometry(.82, .3, .215, 5, .06), wh); b.position.set(bx, by, bz); scene.add(b); }
-  { const f = box(.76, .05, .012, bx, by - .125, bz - .085, gr); f.rotation.x = .5; }           // 바람 날개
-  box(.7, .006, .16, bx, by + .152, bz, dk);                                                     // 위쪽 흡입구
-  box(.05, .012, .002, bx + .3, by - .06, bz - .109, new THREE.MeshBasicMaterial({ color: 0xbfe6ff }));
-  { const c = cyl(.022, .28, bx + .43, by - .1, bz + .06, wh, 12); c.rotation.z = .0; }          // 배관 커버
+
+  // ── 벽걸이형 (방 1 아래쪽 외벽, 창과 오른쪽 벽 사이 · 앞면이 -z): 옆모습을 그려 폭 방향으로 밀어낸 곡면 몸통
+  const bx = 3.92, by0 = 1.93, BW = .82, zw = 7.1;
+  { const sh = new THREE.Shape(); sh.moveTo(0, .02); sh.lineTo(0, .3); sh.lineTo(.15, .3); sh.quadraticCurveTo(.212, .295, .215, .2); sh.lineTo(.212, .1); sh.quadraticCurveTo(.205, .035, .13, .012); sh.lineTo(.03, 0); sh.quadraticCurveTo(0, 0, 0, .02);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: BW - .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelOffset: -.006, bevelSegments: 3, curveSegments: 12 }); g.rotateY(Math.PI / 2);
+    add(g, wh, bx - BW / 2 + .006, by0, zw); }
+  { const m = add(new THREE.PlaneGeometry(BW - .1, .11), slits(1), bx, by0 + .3065, zw - .08); m.rotation.x = -Math.PI / 2; m.material.map.repeat.set(1, 1); m.material.color.set(0x8c8f93); }   // 위쪽 흡입구
+  for (let k = 0; k < 9; k++) add(new THREE.BoxGeometry(BW - .1, .004, .006), wh2, bx, by0 + .309, zw - .035 - k * .012);   // 흡입구 살
+  add(new THREE.BoxGeometry(BW - .02, .002, .002), gr, bx, by0 + .105, zw - .2135);                // 앞 패널 이음선
+  { const o = add(new THREE.BoxGeometry(BW - .09, .03, .1), dk, bx, by0 + .03, zw - .12); o.rotation.x = -.42; }      // 아래 토출구(어두운 안쪽)
+  { const f = add(new THREE.BoxGeometry(BW - .08, .006, .085), wh, bx, by0 + .012, zw - .155); f.rotation.x = -.62; }   // 살짝 열린 바람 날개
+  add(new THREE.PlaneGeometry(.05, .025), led('24'), bx - .3, by0 + .15, zw - .2165).rotation.y = Math.PI;             // 온도 표시
+  add(new THREE.BoxGeometry(.05, .004, .002), gr, bx + .32, by0 + .15, zw - .2155);
 }
 
 /* ───────────── 가구: IKEA MALMKÖPING 말름셰핑 2인용 소파 (티블레뷔 그레이그린) ─────────────
