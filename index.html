@@ -1521,7 +1521,55 @@ function addRack(cx, cz, rot, seed, w = 1.2) {    // 대형 옷 행거 (기본 �
 }
 // 방 2: 문 들어가서 오른쪽(방 1 쪽) 벽에 행거 2개, 맞은편(욕실 쪽) 벽에 옷장 2개
 // (방 1 쪽 벽은 열린 방문 뒤로 2.05 m만 남아 행거 폭을 120 → 100 cm로 줄임)
+const wardA = { g0: scene.children.length, d0: doors.length };
 addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 * 1.5 - .01, -Math.PI / 2, 0); addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 / 2, -Math.PI / 2, 1);
+wardA.groups = scene.children.slice(wardA.g0); wardA.doors = doors.slice(wardA.d0); for (const d of wardA.doors) d.y = 1.4;   // 정면을 보면 문 열기, 옷장 위쪽을 올려다보면 옷장 바꾸기가 잡히도록
+/* ───────────── 바꿔 볼 옷장: 바로방가구 이븐 터치 거울 옷장 2400세트 (화이트) — 800 옷장 + 800 서랍옷장 + 800 거울이불장, 각 810 × 565 × 1,870 mm (전체 폭 2,430)
+   내부는 제품 치수 그림대로: 옷장 = 봉 2단(위 950 · 아래 840), 서랍옷장 = 봉 1단(1,090) + 서랍 3단, 거울이불장 = 봉 1단(1,085) + 아래 칸(710). 손잡이 없는 터치식 문. 옷장 위쪽을 보고 상호작용하면 서로 바뀜 ───────────── */
+const wardB = { groups: [], doors: [] };
+{
+  const W = .81, D = .565, Hh = 1.87, p = .018, y0 = .02, dt = .018, body = std({ color: 0xf4f4f1, roughness: .55 }), front = std({ color: 0xfbfbf9, roughness: .4 }), back = std({ color: 0xececE8, roughness: .8 });
+  const cols = [0x2f3640, 0xe8e4da, 0x8a9aa8, 0xb9a58c, 0x4a5a6a, 0x6b7a63, 0x9b6f5a, 0xd7cfc2, 0x1f2328, 0x7a4a4a, 0xc9b8a0];
+  const mirrorM = new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 64, 256);
+    q.addColorStop(0, '#dfe8ec'); q.addColorStop(.45, '#b9c7cf'); q.addColorStop(.55, '#eef3f5'); q.addColorStop(1, '#a9b6bd'); g.fillStyle = q; g.fillRect(0, 0, 64, 256); return new THREE.CanvasTexture(c); })() });
+  const unit = (cz, kind, seed) => {
+    const cx = 7.14 - D / 2, g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = -Math.PI / 2; g.visible = false; scene.add(g); wardB.groups.push(g);
+    const bx = (ww, hh, dd, x, y, z, m) => box(ww, hh, dd, x, y, z, m, g);
+    const soft = (ww, hh, dd, x, y, z, c, r = .012) => { const m = new THREE.Mesh(new RoundedBoxGeometry(ww, hh, dd, 3, Math.min(r, hh / 2.2)), std({ color: c, roughness: 1 })); m.position.set(x, y, z); g.add(m); return m; };
+    for (const sx of [-1, 1]) bx(p, Hh, D - dt, sx * (W / 2 - p / 2), Hh / 2, -dt / 2, body);                                   // 옆판
+    bx(W - p * 2, p, D - dt, 0, Hh - p / 2, -dt / 2, body); bx(W - p * 2, p + y0, D - dt, 0, (p + y0) / 2, -dt / 2, body); bx(W - p * 2, Hh, .005, 0, Hh / 2, -D / 2 + .004, back);   // 천판 · 바닥 · 뒤판
+    const iw = W - p * 2, di = D - dt - .03, zi = -dt / 2 - .005;
+    const rail = (y) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, iw, 12), M.inox); r.rotation.z = Math.PI / 2; r.position.set(0, y, zi); g.add(r); };
+    const hang = (y, maxLen, n, sd) => { rail(y); for (let i = 0; i < n; i++) { const x = -iw / 2 + .05 + i * (iw - .1) / (n - 1), k = (i * 7 + sd * 3) % 11, len = Math.min(maxLen, [.62, .7, .95, .58, 1.0, .66, .74, .6, .98, .68, .64][k]), c = cols[(k + sd) % 11];
+        bx(.008, .012, .4, x, y - .045, zi, std({ color: 0xcfc9bd, roughness: .5 })); soft(.034 + (k % 3) * .008, .09, .42, x, y - .09, zi, c, .016); soft(.03 + (k % 3) * .008, len, .36 + (k % 2) * .04, x, y - .12 - len / 2, zi, c, .014); } };
+    let doorY0 = y0 + .004;                                                                                                       // 문 아래 끝 (서랍옷장은 서랍 위부터)
+    if (kind === 'hang2') { hang(Hh - p - .07, .74, 9, seed); hang(.84 + y0, .64, 8, seed + 2); bx(iw, p, di, 0, .86 + y0 + .05, zi, body); }
+    if (kind === 'drawer') { const dh = (Hh - 1.09 - p * 2 - y0) / 3, yb = y0 + p; hang(Hh - p - .07, .86, 9, seed); bx(iw, p, di, 0, yb + dh * 3 + p / 2, zi, body);
+      for (let i = 0; i < 3; i++) { bx(W - .006, dh - .006, dt, 0, yb + dh * i + dh / 2 - .008, D / 2 - dt / 2, front); bx(W - .006, .006, dt + .004, 0, yb + dh * (i + 1) - .011, D / 2 - dt / 2, std({ color: 0xc9c9c5, roughness: .5 })); }   // 서랍 3단 (위쪽 홈 손잡이)
+      doorY0 = yb + dh * 3 - .006; }
+    if (kind === 'mirror') { hang(Hh - p - .07, .92, 8, seed); bx(iw, p, di, 0, .71 + y0 + p, zi, body);
+      [[0xe8e2d4, .16], [0x8a9aa8, .14], [0xd9c7a8, .15], [0xf2efe6, .13]].reduce((y, [c, hh]) => { soft(iw - .08, hh, di - .1, 0, y + hh / 2, zi, c, .05); return y + hh + .004; }, y0 + p + .005); }   // 아래 칸: 개어 쌓은 이불
+    const parts = [], dw = W / 2 - .003, dh2 = Hh - doorY0 - .004;
+    for (const sx of [-1, 1]) { const pivot = new THREE.Group(); pivot.position.set(sx * W / 2, 0, D / 2 - dt); g.add(pivot);
+      box(dw, dh2, dt, -sx * W / 4, doorY0 + dh2 / 2, dt / 2, front, pivot);
+      if (kind === 'mirror' && sx > 0) { box(.2, 1.5, .004, -sx * W / 4, .22 + .75, dt + .002, mirrorM, pivot); box(.212, 1.512, .003, -sx * W / 4, .22 + .75, dt + .0005, std({ color: 0xd8d8d4, roughness: .4 }), pivot); }   // 전신거울
+      parts.push({ pivot, angle: sx * 1.7 }); }
+    const e = { parts, open: false, t: 0, locked: true, label: '옷장', hl: [], aim: .5, x: cx - D / 2, y: 1.4, z: cz }; doors.push(e); wardB.doors.push(e);
+    return g;
+  };
+  const z1 = 7.1 - .02, g1 = unit(z1 - W * 2.5, 'hang2', 0), g2 = unit(z1 - W * 1.5, 'drawer', 1), g3 = unit(z1 - W * .5, 'mirror', 2);
+  blockCollider(7.14 - D, z1 - W * 3, 7.14, z1);
+  // 옷장 위 (천장까지 43 cm): 바구니 3개 + 큰 캐리어 1개 (보통 캐리어는 높이가 모자라 올리지 못함)
+  const weave = new THREE.MeshStandardMaterial({ color: 0xf6f6f3, roughness: .6, transparent: true, opacity: .8 }), rimM = std({ color: 0xf7f7f5, roughness: .45 });
+  [[g1, -.2, .36, .24, 0xd9c7a8], [g1, .2, .36, .2, 0x8a9aa8], [g2, 0, .4, .26, 0xc9a0a0]].forEach(([g, x, bw, bh, c]) => { const m = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, .42, 3, .02), weave); m.position.set(x, Hh + bh / 2, -.03); g.add(m);
+    box(bw + .012, .022, .432, x, Hh + bh - .008, -.03, rimM, g); const st = new THREE.Mesh(new RoundedBoxGeometry(bw - .05, bh * .7, .36, 3, .03), std({ color: c, roughness: 1 })); st.position.set(x, Hh + bh * .38, -.03); g.add(st); });
+  { const cg = new THREE.Group(); cg.position.set(0, Hh, -.03); cg.rotation.y = .04; g3.add(cg); const shell = std({ color: 0x2f3d55, roughness: .38, metalness: .15 }), dark = std({ color: 0x17181b, roughness: .6 });
+    const b = new THREE.Mesh(new RoundedBoxGeometry(.74, .28, .49, 5, .035), shell); b.position.y = .14; cg.add(b); box(.69, .008, .494, 0, .14, 0, dark, cg);
+    for (let k = -3; k <= 3; k++) box(.62, .006, .012, 0, .281, k * .058, shell, cg); for (const sz of [-1, 1]) for (const yy of [.045, .235]) { const wl = new THREE.Mesh(new THREE.CylinderGeometry(.027, .027, .03, 14), dark); wl.rotation.x = Math.PI / 2; wl.position.set(-.392, yy, sz * .185); cg.add(wl); } }
+  doors.push({ action: () => { const B = env.wardB = !env.wardB; for (const g of wardA.groups) g.visible = !B; for (const g of wardB.groups) g.visible = B;
+      for (const d of wardA.doors) { d.locked = B; d.open = false; } for (const d of wardB.doors) { d.locked = !B; d.open = false; } shadowDirty(6.9, 5.9, 7.5); },
+    text: () => `옷장 바꾸기 (${env.wardB ? 'IKEA KLEPPSTAD' : '바로방가구 2400세트'})`, locked: false, x: 6.75, y: 2.2, z: z1 - W * 1.5, range: 2.3, aim: .8 });
+}
 addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.PI / 2, 91, 1.0);
 { // 주방 식탁: 흰색 원형 테이블(지름 100 cm) + 흰색 의자 2개 — 욕실 문 왼쪽 벽 앞
   const tx = 6.45, tz = 4.2 - T_INT / 2 - .5, wh = std({ color: 0xfbfbf8, roughness: .35 }), leg = std({ color: 0xe6e4de, roughness: .4 });
@@ -1742,6 +1790,7 @@ $('lights').onclick = (e) => { toggleAllLights(); e.currentTarget.blur(); };
 
 /* ───────────── 제품 정보 점 (IKEA 갤러리 방식): 점을 누르거나 화면 중앙에 두면 제품명 · 가격 · 링크 카드가 뜬다 ───────────── */
 const IK = 'https://www.ikea.com/kr/ko/p/';
+const BARO = { n: '바로방가구 이븐 터치 거울 옷장 2400세트', d: '화이트 · 243 × 56.5 × 187 cm (옷장 + 서랍옷장 + 거울이불장)', w: 242000, s: '쿠팡', u: 'coupang-8487746870', url: 'https://www.coupang.com/vp/products/8487746870?itemId=24565126175&vendorItemId=91577238570' };
 const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'MALMKÖPING 말름셰핑', d: '2인용소파, 티블레뷔 그레이그린 · 폭 180 cm', w: 749000, u: 'malmkoeping-2-seat-sofa-tibbleby-grey-green-s99626296', p: [2.995, .78, .95] },
   { n: 'RÖDFLIK 뢰드플리크', d: '플로어스탠드/독서등, 그레이그린 · 높이 140 cm', w: 49900, u: 'roedflik-floor-reading-lamp-grey-green-20563579', p: [1.42, 1.15, .3] },
@@ -1753,8 +1802,8 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'ALEX 알렉스', d: '책상, 화이트 · 100x48 cm', w: 149000, u: 'alex-desk-white-30473559', p: [1.25, .8, 4.6] },
   { n: '성수리빙 엘린', d: '템바보드 LED 서랍형 빅수납 원목침대 프레임', w: 290000, from: true, s: '오늘의집', u: 'ohouse-1783089', url: 'https://store.ohou.se/goods/1783089', p: [3.3, .62, 6.29] },
   { n: 'EMMISLÖV 엠미슬뢰브', d: '쿠션형스툴, 비슬레 다크그레이 · 지름 43 × 높이 43 cm', w: 44900, u: 'emmisloev-pouffe-vissle-dark-grey-10572739', p: [1.64, .46, 4.6] },
-  { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', p: [6.58, 1.45, 5.315] },
-  { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', p: [6.58, 1.45, 6.495] },
+  { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', altKey: 'wardB', alt: BARO, p: [6.58, 1.45, 5.315] },
+  { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', altKey: 'wardB', alt: BARO, p: [6.58, 1.45, 6.495] },
   { n: 'JONAXEL 요낙셀', d: '선반유닛, 화이트 · 80x38x160 cm', w: 70000, u: 'jonaxel-shelving-unit-white-70431317', p: [8.76, 1.25, 2.466] },
   { n: '[이웃집 토토로] 2027 벽걸이 캘린더', d: '도토리숲 · 실측 36.5 × 54 cm', w: 12000, s: '도토리숲', u: 'dotori-138201589', url: 'https://www.dotorisup.com/product/detail/138201589', p: [6.45, 1.45, 4.12] },
   { n: '삼성 비스포크 그랑데 AI 세탁기 + 건조기', d: 'WF21CB6650BW 21 kg + DV17CB6600BW 17 kg · 직렬 설치 68.6 × 196.8 × 84 cm', w: 1865800, s: '쿠팡', u: 'coupang-8279277652', url: 'https://www.coupang.com/vp/products/8279277652?itemId=23868097582&vendorItemId=90891197855', p: [.47, 1.0, 5.63] },
