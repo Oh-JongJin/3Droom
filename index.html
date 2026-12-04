@@ -1547,7 +1547,7 @@ function addRack(cx, cz, rot, seed, w = 1.2) {    // 대형 옷 행거 (기본 �
 // (방 1 쪽 벽은 열린 방문 뒤로 2.05 m만 남아 행거 폭을 120 → 100 cm로 줄임)
 const wardA = { g0: scene.children.length, d0: doors.length };
 addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 * 1.5 - .01, -Math.PI / 2, 0); addWardrobe(7.14 - .275, 7.1 - .02 - 1.17 / 2, -Math.PI / 2, 1);
-wardA.groups = scene.children.slice(wardA.g0); wardA.doors = doors.slice(wardA.d0); for (const d of wardA.doors) d.y = 1.4;   // 정면을 보면 문 열기, 옷장 위쪽을 올려다보면 옷장 바꾸기가 잡히도록
+wardA.groups = scene.children.slice(wardA.g0); wardA.doors = doors.slice(wardA.d0); for (const d of wardA.doors) { d.y = 1.4; d.grp = wardA.doors; }   // 정면을 보면 문 열기, 옷장 위쪽을 올려다보면 옷장 바꾸기가 잡히도록
 /* ───────────── 바꿔 볼 옷장: 바로방가구 이븐 터치 거울 옷장 2400세트 (화이트) — 800 옷장 + 800 서랍옷장 + 800 거울이불장, 각 810 × 565 × 1,870 mm (전체 폭 2,430)
    내부는 제품 치수 그림대로: 옷장 = 봉 2단(위 950 · 아래 840), 서랍옷장 = 봉 1단(1,090) + 서랍 3단, 거울이불장 = 봉 1단(1,085) + 아래 칸(710). 손잡이 없는 터치식 문. 옷장 위쪽을 보고 상호작용하면 서로 바뀜 ───────────── */
 const wardB = { groups: [], doors: [] };
@@ -1582,7 +1582,7 @@ const wardB = { groups: [], doors: [] };
     return g;
   };
   const z1 = 7.1 - .02, g1 = unit(z1 - W * 2.5, 'hang2', 0), g2 = unit(z1 - W * 1.5, 'drawer', 1), g3 = unit(z1 - W * .5, 'mirror', 2);
-  blockCollider(7.14 - D, z1 - W * 3, 7.14, z1);
+  blockCollider(7.14 - D, z1 - W * 3, 7.14, z1); for (const d of wardB.doors) d.grp = wardB.doors;
   // 옷장 위 (천장까지 43 cm): 바구니 3개 + 큰 캐리어 1개 (보통 캐리어는 높이가 모자라 올리지 못함)
   const weave = new THREE.MeshStandardMaterial({ color: 0xf6f6f3, roughness: .6, transparent: true, opacity: .8 }), rimM = std({ color: 0xf7f7f5, roughness: .45 });
   [[g1, -.2, .36, .24, 0xd9c7a8], [g1, .2, .36, .2, 0x8a9aa8], [g2, 0, .4, .26, 0xc9a0a0]].forEach(([g, x, bw, bh, c]) => { const m = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, .42, 3, .02), weave); m.position.set(x, Hh + bh / 2, -.03); g.add(m);
@@ -1791,7 +1791,7 @@ function toggleDoor() {
     let seat = d.seats[0];
     for (const q of d.seats) if (Math.hypot(q.at[0] - player.x, q.at[1] - player.z) < Math.hypot(seat.at[0] - player.x, seat.at[1] - player.z)) seat = q;
     player.sit = { obj: d, seat }; player.x = seat.at[0]; player.z = seat.at[1]; player.yaw = d.yaw; player.pitch = -.05;
-  } else { d.open = !d.open; if (!d.open) collide(player); }
+  } else { const o = !d.open; for (const q of d.grp ?? [d]) q.open = o; if (!o) collide(player); }   // 옷장은 한 묶음(grp)의 문이 모두 함께 열리고 닫힘
 }
 const actionLabel = (d) => d.text ? d.text() : d.seat ? (player.sit ? '일어서기' : `${d.label ?? '소파'}에 앉기`) : `${d.label ?? '문'} ${d.open ? '닫기' : '열기'}`;
 const GREEN = new THREE.Color(0x16e05a); let hlPrev = null;
