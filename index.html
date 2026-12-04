@@ -878,11 +878,35 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   const deskA = new THREE.Group(); for (const o of scene.children.slice(iA0)) deskA.add(o); scene.add(deskA);
   blockCollider(dx - DD / 2, dz - DW / 2, dx + DD / 2, dz + DW / 2);
   const iT0 = scene.children.length;
-  box(.3, .004, .74, dx - .13, .747, dz, std({ color: 0xffffff, roughness: .3, transparent: true, opacity: .55 }));   // 데스크 매트
   box(.11, .012, .28, dx - .15, .755, dz - .06, std({ color: 0xdcdde0, roughness: .4, metalness: .3 }));            // 키보드
   { const m = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), white); m.scale.set(1.6, .55, 1); m.position.set(dx - .15, .757, dz + .17); scene.add(m); }
-  box(.2, .014, .29, dx - .1, .752, dz + .43, std({ color: 0xf2ecdf, roughness: .9 })); box(.003, .016, .29, dx - .1, .753, dz + .43, dgray);   // 펼친 노트
   const onTop = new THREE.Group(); for (const o of scene.children.slice(iT0)) onTop.add(o); scene.add(onTop);          // 상판 위 소품(매트 · 키보드 · 마우스 · 노트)
+  // 플레이스테이션 듀얼센스 컨트롤러 2개 (화이트 · 블루) — 책상 오른쪽. 실물 약 16 × 10.6 × 6.6 cm: 가운데 검은 부분에 스틱 2개, 흰 터치패드와 양옆 라이트바, 방향키 · 버튼 4개, 뒤쪽 트리거, 손잡이 2개
+  const dualSense = (col, x, z, yaw) => {
+    const c = new THREE.Group(); c.position.set(x, TY, z); c.rotation.y = yaw; onTop.add(c);
+    const sh = std({ color: col, roughness: .42 }), bk = std({ color: 0x17181b, roughness: .3 }), bkM = std({ color: 0x232428, roughness: .75 }), clr = std({ color: 0xe9ecef, roughness: .2, transparent: true, opacity: .85 });
+    const put = (geo, m, px, py, pz) => { const e = new THREE.Mesh(geo, m); e.position.set(px, py, pz); c.add(e); return e; };
+    put(new RoundedBoxGeometry(.104, .03, .058, 5, .014), sh, 0, .027, -.004);                                          // 몸통
+    put(new RoundedBoxGeometry(.15, .026, .03, 5, .012), sh, 0, .026, -.024);                                           // 위쪽 어깨
+    for (const sx of [-1, 1]) {
+      const g = put(new RoundedBoxGeometry(.04, .034, .088, 6, .017), sh, sx * .06, .02, .03); g.rotation.y = sx * .2; g.rotation.x = .14;      // 손잡이
+      put(new RoundedBoxGeometry(.03, .016, .022, 4, .007), bk, sx * .056, .03, -.043);                                 // L2 · R2 트리거
+      put(new RoundedBoxGeometry(.034, .008, .012, 3, .004), bk, sx * .056, .04, -.036);                                // L1 · R1
+      const st = put(new THREE.CylinderGeometry(.0095, .011, .012, 20), bkM, sx * .024, .047, .016); put(new THREE.CylinderGeometry(.0105, .0105, .003, 20), bk, sx * .024, .0545, .016);   // 아날로그 스틱
+      put(new THREE.BoxGeometry(.0018, .0035, .03), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }), sx * .0305, .0425, -.012);      // 터치패드 옆 라이트바
+      put(new THREE.CylinderGeometry(.0028, .0028, .003, 10), sh, sx * .036, .0425, -.024);                             // 크리에이트 · 옵션 버튼
+    }
+    put(new RoundedBoxGeometry(.084, .02, .05, 4, .009), bk, 0, .034, .012);                                            // 가운데 검은 부분
+    put(new RoundedBoxGeometry(.058, .006, .032, 3, .003), sh, 0, .0415, -.012);                                        // 터치패드
+    put(new THREE.CylinderGeometry(.005, .005, .003, 14), bk, 0, .0455, .03); put(new THREE.BoxGeometry(.012, .003, .004), bk, 0, .045, .04);   // PS 버튼 · 마이크 버튼
+    for (const [ax, az] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {                                                        // 방향키(왼쪽) · 도형 버튼(오른쪽)
+      put(new RoundedBoxGeometry(ax ? .009 : .007, .004, ax ? .007 : .009, 2, .002), clr, -.052 + ax * .0095, .0425, -.006 + az * .0095);
+      put(new THREE.CylinderGeometry(.0048, .0048, .004, 14), clr, .052 + ax * .0105, .0425, -.006 + az * .0105);
+    }
+    put(new RoundedBoxGeometry(.03, .005, .006, 2, .002), bk, 0, .02, -.04);                                            // USB-C 단자 쪽
+    return c;
+  };
+  dualSense(0xf4f5f7, dx - .12, dz + .36, -Math.PI / 2 + .25); dualSense(0x3f6fd1, dx - .02, dz + .5, -Math.PI / 2 - .3);   // 손잡이가 의자 쪽을 향하게
   const tablet = box(.012, .19, .26, dx + .19, SY + .095, dz - .43, dgray); tablet.rotation.z = .3;                       // 태블릿
   const scrTex = new THREE.TextureLoader().load('assets/desktop.jpg'); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.repeat.set(.917, 1); scrTex.offset.set(.0415, 0);   // 사용자가 준 바탕화면(16:9)을 화면 비율에 맞춰 좌우만 살짝 잘라 씀
   const silver = std({ color: 0xc9ccd0, roughness: .3, metalness: .6 });
