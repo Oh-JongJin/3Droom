@@ -16,6 +16,10 @@
   #top { position:fixed; top:12px; left:12px; right:12px; display:flex; gap:8px; align-items:flex-start;
     pointer-events:none; flex-wrap:wrap; }
   #top > * { pointer-events:auto; }
+  #whereWrap { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }   /* PC: 방 크기 버튼이 위치 표시 아래 / 휴대폰: 오른쪽 */
+  @media (pointer:coarse) { #whereWrap { flex-direction:row; align-items:center; } }
+  #dims { padding:8px 12px; font-weight:600; white-space:nowrap; }
+  body.dims #dims { background:var(--ink); color:#fff; }
   #where { padding:8px 14px; font-weight:700; font-size:16px; }
   #where small { display:block; font-weight:400; font-size:11px; opacity:.7; }
   #rooms { display:flex; gap:4px; padding:5px; flex-wrap:wrap; }
@@ -95,7 +99,10 @@
 
 <div id="top">
   <button id="mode">🏠 조감도 보기</button>
-  <div id="where" class="panel">현관<small></small></div>
+  <div id="whereWrap">
+    <div id="where" class="panel">현관<small></small></div>
+    <button id="dims" class="panel" style="display:none" title="조감도에 방 크기 표시">📐 방 크기 보기</button>
+  </div>
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
@@ -203,7 +210,7 @@ function addShadowLight(L) {
 }
 const shadowDirty = (x, z, range = Infinity) => { for (const L of shadowLights) if (x === undefined || Math.hypot(L.position.x - x, L.position.z - z) < range) L.userData.stale = true; };
 const env = { night: false, refresh: [] };   // 낮/밤 상태 + 전등 갱신 함수 목록
-const walkOnly = new THREE.Group(), orbitOnly = new THREE.Group();
+const walkOnly = new THREE.Group(), orbitOnly = new THREE.Group(), dimLabels = new THREE.Group(); dimLabels.visible = false; orbitOnly.add(dimLabels);
 scene.add(walkOnly, orbitOnly);
 
 /* ───────────── 텍스처 (영상에서 본 마감재를 참고해 절차적으로 생성) ───────────── */
@@ -344,6 +351,12 @@ for (const r of ROOMS) {
     new THREE.MeshBasicMaterial({ color: 0xfffdf2 }));
   lamp.position.set(cx, H - 0.015, cz); walkOnly.add(lamp);
   r.light = { pl, lamp, base: pl.intensity, on: true };
+  if (r.size) {   // 조감도용 방 크기 표시 (버튼으로 켤 때만 보임)
+    const c = document.createElement('canvas'); c.width = 640; c.height = 160; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 84px sans-serif'; g.lineWidth = 16; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.strokeText(r.size, 320, 84, 610); g.fillStyle = '#1c2630'; g.fillText(r.size, 320, 84, 610);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    const sc = small ? 1.25 : 2.3; sp.scale.set(sc, sc / 4, 1); sp.position.set(r.label[0], .6, r.label[1]); sp.renderOrder = 5; dimLabels.add(sp);
+  }
 
 }
 // 계단실(공용) — 조감도에서 위치만 표시
@@ -1544,6 +1557,7 @@ function setMode(m) {
   mode = m;
   orbit.enabled = m === 'orbit';
   walkOnly.visible = m === 'walk'; orbitOnly.visible = m === 'orbit'; shadowDirty();
+  $('dims').style.display = m === 'orbit' ? '' : 'none';
   $('mode').textContent = m === 'walk' ? '🏠 조감도 보기' : '🚶 걸어서 둘러보기';
   if (m === 'orbit' && document.pointerLockElement) document.exitPointerLock();
 }
@@ -1604,6 +1618,7 @@ function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석
 $('door').onclick = toggleDoor;
 function toggleUI() { const off = document.body.classList.toggle('noui'); $('uiToggle').textContent = off ? '👁' : '🙈 UI 끄기'; $('uiToggle').title = off ? '화면 버튼 다시 보기 (단축키 H)' : '화면 버튼 숨기기 (단축키 H)'; }
 $('uiToggle').onclick = (e) => { toggleUI(); e.currentTarget.blur(); };
+$('dims').onclick = (e) => { const on = document.body.classList.toggle('dims'); dimLabels.visible = on; e.currentTarget.textContent = on ? '📐 방 크기 숨기기' : '📐 방 크기 보기'; e.currentTarget.blur(); };
 function toggleNight() {      // 낮: 창으로 햇빛이 들어오는 밝은 기본 조명 / 밤: 기본 조명을 거의 끄고 켜 둔 전등만 방을 밝힘
   const n = env.night = !env.night;
   hemi.intensity = n ? .09 : 1.5; hemi.color.set(n ? 0x8ea2d8 : 0xffffff); hemi.groundColor.set(n ? 0x14161c : 0xcfc8ba);
