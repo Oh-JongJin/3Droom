@@ -33,7 +33,8 @@
   #map canvas { width:190px; height:160px; }
   #hint { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); padding:8px 14px; font-size:13px;
     white-space:nowrap; pointer-events:none; transition:opacity .2s; }
-  #door { position:fixed; right:16px; bottom:200px; padding:12px 16px; font-weight:600; display:none; }
+  #acts { position:fixed; right:16px; bottom:200px; display:flex; flex-direction:row-reverse; align-items:center; gap:8px; pointer-events:none; }   /* 상호작용 버튼 + 그 왼쪽의 가구 바꾸기 버튼 */
+  #door, #swap { padding:12px 16px; font-weight:600; display:none; pointer-events:auto; }
   #stick { position:fixed; width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%;
     background:rgba(255,255,255,.35); border:2px solid rgba(38,50,61,.35); display:none; pointer-events:none; }
   #stick i { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px;
@@ -85,7 +86,7 @@
     background:radial-gradient(circle at 50% 50%, rgba(150,255,170,.95), rgba(20,210,70,.6)); }
   .touch-only { display:none; }
   @media (pointer:coarse) { .touch-only { display:block; } .mouse-only { display:none; }
-    #map canvas { width:143px; height:120px; } #door { bottom:160px; } #spell { bottom:212px; } #spell2 { bottom:290px; } #hint { bottom:150px; } }
+    #map canvas { width:143px; height:120px; } #acts { bottom:160px; } #spell { bottom:212px; } #spell2 { bottom:290px; } #hint { bottom:150px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -135,7 +136,7 @@
     <path d="M7 12l3 2M40 34l3 2M8 36l3-2" stroke="#b6ffc8" stroke-width="1.4"/>
   </svg></button>
 <div id="hint" class="panel" style="opacity:0"></div>
-<button id="door" class="panel">🚪 문 열기/닫기</button>
+<div id="acts"><button id="door" class="panel">🚪 문 열기/닫기</button><button id="swap" class="panel">🔄 바꾸기</button></div>
 <div id="map" class="panel"><canvas width="380" height="320"></canvas></div>
 <div id="stick"><i></i></div>
 
@@ -373,6 +374,7 @@ for (const r of ROOMS) {
 /* ───────────── 벽 생성기 ───────────── */
 const colliders = [];   // {ax,az,bx,bz,r,door?}
 const doors = [];
+const swaps = [];        // 가구 바꿔 보기 (가까이 가면 상호작용 버튼 옆에 따로 뜨는 버튼 · PC는 R 키): {x, z, range, text(), action()}
 const mapWalls = [];    // 미니맵용 선분
 
 function boxGeo(w, h, d, u0 = 0, v0 = 0) {   // UV를 미터 단위로 맞춘 박스
@@ -992,9 +994,9 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
       const band = add(new THREE.TorusGeometry(.08, .01, 8, 20, Math.PI), hp, hx, TB - .12, hz + .03);
       for (const k of [-1, 1]) { const cup = add(new THREE.CylinderGeometry(.04, .04, .035, 16), hp, hx + k * .08, TB - .14, hz + .03); cup.rotation.z = Math.PI / 2; } }
   }
-  doors.push({ action: () => { const B = env.deskB = !env.deskB; deskA.visible = !B; deskB.visible = B; onTop.position.y = B ? -.005 : 0;
+  swaps.push({ action: () => { const B = env.deskB = !env.deskB; deskA.visible = !B; deskB.visible = B; onTop.position.y = B ? -.005 : 0;
       tablet.position.y = (B ? .74 : SY) + .095; deskPlant.position.y = B ? .74 : SY; shadowDirty(dx, dz, 7.5); },      // 받침대 밖에 있던 태블릿 · 화분은 상판으로 내려놓음
-    text: () => `책상 바꾸기 (${env.deskB ? 'IKEA UTVISNING' : '락키홈즈 게이밍 책상'})`, locked: false, x: xfr + .05, y: .72, z: dz + .3, range: 1.2, aim: .6 });
+    text: () => `책상 바꾸기 (${env.deskB ? 'IKEA UTVISNING' : '락키홈즈 게이밍 책상'})`, x: dx, z: dz, range: 1.5 });
   // 사무용 의자 (회색, 바퀴 달린 5발) — 창을 등지고 책상(거실 쪽)을 바라봄
   const ch = new THREE.Group(); ch.position.set(.56, 0, dz); ch.rotation.y = -.18; scene.add(ch);
   const rbx = (w, h, d, x, y, z, r, mat) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, r), mat); m.position.set(x, y, z); ch.add(m); return m; };
@@ -1566,9 +1568,9 @@ const wardB = { groups: [], doors: [] };
   { const cg = new THREE.Group(); cg.position.set(0, Hh, -.03); cg.rotation.y = .04; g3.add(cg); const shell = std({ color: 0x2f3d55, roughness: .38, metalness: .15 }), dark = std({ color: 0x17181b, roughness: .6 });
     const b = new THREE.Mesh(new RoundedBoxGeometry(.74, .28, .49, 5, .035), shell); b.position.y = .14; cg.add(b); box(.69, .008, .494, 0, .14, 0, dark, cg);
     for (let k = -3; k <= 3; k++) box(.62, .006, .012, 0, .281, k * .058, shell, cg); for (const sz of [-1, 1]) for (const yy of [.045, .235]) { const wl = new THREE.Mesh(new THREE.CylinderGeometry(.027, .027, .03, 14), dark); wl.rotation.x = Math.PI / 2; wl.position.set(-.392, yy, sz * .185); cg.add(wl); } }
-  doors.push({ action: () => { const B = env.wardB = !env.wardB; for (const g of wardA.groups) g.visible = !B; for (const g of wardB.groups) g.visible = B;
+  swaps.push({ action: () => { const B = env.wardB = !env.wardB; for (const g of wardA.groups) g.visible = !B; for (const g of wardB.groups) g.visible = B;
       for (const d of wardA.doors) { d.locked = B; d.open = false; } for (const d of wardB.doors) { d.locked = !B; d.open = false; } shadowDirty(6.9, 5.9, 7.5); },
-    text: () => `옷장 바꾸기 (${env.wardB ? 'IKEA KLEPPSTAD' : '바로방가구 2400세트'})`, locked: false, x: 6.75, y: 2.2, z: z1 - W * 1.5, range: 2.3, aim: .8 });
+    text: () => `옷장 바꾸기 (${env.wardB ? 'IKEA KLEPPSTAD' : '바로방가구 2400세트'})`, x: 6.55, z: z1 - W * 1.5, range: 2.0 });
 }
 addRack(4.56 + .235, 5.6, Math.PI / 2, 7, 1.0); addRack(4.56 + .235, 6.6, Math.PI / 2, 91, 1.0);
 { // 주방 식탁: 흰색 원형 테이블(지름 100 cm) + 흰색 의자 2개 — 욕실 문 왼쪽 벽 앞
@@ -1750,6 +1752,11 @@ function nearDoor() {      // 지금 상호작용할 수 있는 대상 (문 · �
   }
   return best;
 }
+function nearSwap() {      // 가까이 있는 '가구 바꾸기' 대상 (벽 너머는 제외)
+  let best = null, bd = Infinity;
+  for (const q of swaps) { const k = Math.hypot(q.x - player.x, q.z - player.z); if (k < q.range && k < bd && !wallBetween(player.x, player.z, q.x, q.z)) { bd = k; best = q; } }
+  return best;
+}
 function standUp() {
   if (!player.sit) return;
   const o = player.sit.seat.out; player.sit = null; player.x = o[0]; player.z = o[1]; collide(player);
@@ -1770,6 +1777,7 @@ function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석
   for (const m of d?.hl ?? []) { m.userData.base ??= m.emissive.clone(); m.emissive.copy(m.userData.base).lerp(GREEN, k); }
 }
 $('door').onclick = toggleDoor;
+$('swap').onclick = (e) => { nearSwap()?.action(); e.currentTarget.blur(); };
 function toggleUI() { const off = document.body.classList.toggle('noui'); $('uiToggle').textContent = off ? '👁' : '🙈 UI 끄기'; $('uiToggle').title = off ? '화면 버튼 다시 보기 (단축키 H)' : '화면 버튼 숨기기 (단축키 H)'; }
 $('uiToggle').onclick = (e) => { toggleUI(); e.currentTarget.blur(); };
 $('dims').onclick = (e) => { const on = document.body.classList.toggle('dims'); dimLabels.visible = on; e.currentTarget.textContent = on ? '📐 방 크기 숨기기' : '📐 방 크기 보기'; e.currentTarget.blur(); };
@@ -1872,6 +1880,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' && !e.repeat) toggleTags();
   if (e.code === 'KeyO' && !e.repeat) openTag();
   if (e.code === 'KeyE') toggleDoor();
+  if (e.code === 'KeyR' && !e.repeat && mode === 'walk') nearSwap()?.action();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
   if (e.code === 'KeyH' && !e.repeat) toggleUI();
@@ -2158,10 +2167,11 @@ function frame(now) {
     walkCam.position.set(player.x, player.eye + player.gy, player.z);
     walkCam.rotation.set(player.pitch, player.yaw, 0);
 
-    const d = nearDoor(), touch = matchMedia('(pointer:coarse)').matches;
-    $('door').style.display = d && touch ? 'block' : 'none';
-    $('hint').style.opacity = d && !touch ? 1 : 0;
-    if (d) { $('hint').innerHTML = `<b>E</b> · ${actionLabel(d)}`; if (touch) $('door').textContent = actionLabel(d); }
+    const d = nearDoor(), sw = nearSwap(), touch = matchMedia('(pointer:coarse)').matches;
+    $('door').style.display = d && touch ? 'block' : 'none'; $('swap').style.display = sw && touch ? 'block' : 'none';
+    $('hint').style.opacity = (d || sw) && !touch ? 1 : 0;
+    if (d || sw) $('hint').innerHTML = [d && `<b>E</b> · ${actionLabel(d)}`, sw && `<b>R</b> · ${sw.text()}`].filter(Boolean).join(' 　|　 ');
+    if (touch) { if (d) $('door').textContent = actionLabel(d); if (sw) $('swap').textContent = '🔄 ' + sw.text(); }
     if (d !== hlPrev) { setHL(hlPrev, 0); hlPrev = d; }
     setHL(d, .6 + .4 * Math.sin(now / 160));
     updateWand(dt, now);
@@ -2169,7 +2179,7 @@ function frame(now) {
     if (wand.k > .02) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(wandScene, wandCam); renderer.autoClear = true; }
     updateTags(walkCam);
   } else {
-    $('door').style.display = 'none'; $('hint').style.opacity = 0;
+    $('door').style.display = 'none'; $('swap').style.display = 'none'; $('hint').style.opacity = 0;
     if (hlPrev) { setHL(hlPrev, 0); hlPrev = null; }
     updateWand(dt, now); orbit.update(); renderer.render(scene, orbitCam); updateTags(orbitCam);
   }
