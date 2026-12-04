@@ -1009,20 +1009,31 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
       sh.moveTo(w, -h); sh.lineTo(w, h); sh.lineTo(-w + r, h); sh.quadraticCurveTo(-w, h, -w, h - r); sh.lineTo(-w, .37); sh.bezierCurveTo(-w, .32, -w + c, .31, -w + c, .25); sh.lineTo(-w + c, -.25); sh.bezierCurveTo(-w + c, -.31, -w, -.32, -w, -.37); sh.lineTo(-w, -h + r); sh.quadraticCurveTo(-w, -h, -w + r, -h); sh.lineTo(w, -h);
       const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 14 }); g.rotateX(Math.PI / 2); return g; };
     add(top(0, .014), carbon, dx, TC, dz); add(top(-.002, .005), red, dx, TC - .014, dz); add(top(.003, .008), fr2, dx, TC - .019, dz);                 // 카본 상판 · 붉은 띠 · 아래판
-    const z0 = dz - DW / 2, z1 = dz + DW / 2, xh = xb - .2;                                                                // 윗선반 앞 기둥 위치(깊이 20 cm)
-    for (const sz of [-1, 1]) { const za = sz < 0 ? z0 : z1 - T, zb = za + T;
-      span(xfr, xfr + T, 0, TC, za, zb, fr2); span(xb - T, xb, 0, HT, za, zb, fr2); span(xh, xh + T, TC, HT, za, zb, fr2);                              // 앞다리 · 뒷기둥(윗선반까지) · 윗선반 앞기둥
-      span(xfr, xb, TC - .05, TC, za, zb, fr2); span(xfr, xb, .06, .1, za, zb, fr2); span(xh, xb, HT - T, HT, za, zb, fr2);                               // 상판 높이 가로대 · 아래 가로대 · 맨 위 가로대
-      const xm = xfr + T, ym = (TC - .05 + .1) / 2, diag = (xa, ya, xc, yc) => { const e = add(new THREE.BoxGeometry(Math.hypot(xc - xa, yc - ya), .035, T * .7), fr2, (xa + xc) / 2, (ya + yc) / 2, (za + zb) / 2); e.rotation.z = Math.atan2(yc - ya, xc - xa); };
-      diag(xb - T, TC - .06, xm, ym); diag(xm, ym, xb - T, .1);                                                                                           // ‘>’ 모양 보강대
+    const z0 = dz - DW / 2, z1 = dz + DW / 2, xh = xb - .2, RIM = TC + .028;                                               // 윗선반 앞 기둥 위치(깊이 20 cm) · 옆 틀 윗면(상판보다 살짝 높음)
+    const bolt = std({ color: 0x9a9da2, roughness: .3, metalness: .8 }), ledM = new THREE.MeshBasicMaterial({ color: 0x6fb4ff }), foot = std({ color: 0x0c0c0d, roughness: .8 });
+    for (const sz of [-1, 1]) { const za = sz < 0 ? z0 : z1 - T, zb = za + T, zo = sz < 0 ? za - .002 : zb + .002;
+      span(xfr, xfr + T, .012, RIM, za, zb, fr2); span(xb - T, xb, .012, HT, za, zb, fr2); span(xh, xh + T, RIM, HT, za, zb, fr2);                       // 앞다리 · 뒷기둥(윗선반까지) · 윗선반 앞기둥
+      span(xfr, xb, RIM - .05, RIM, za, zb, fr2); span(xfr + T, xb - T, RIM, RIM + .004, za + .006, zb - .006, red);                                     // 상판 옆을 감싸는 틀(상판보다 3 cm 높음) + 윗면 붉은 띠
+      span(xfr, xb, .07, .11, za, zb, fr2); span(xh, xb, HT - T, HT, za, zb, fr2); span(xh + T, xb - T, HT, HT + .004, za + .006, zb - .006, red);       // 아래 가로대 · 맨 위 가로대(+ 붉은 띠)
+      const xm = xfr + T, ym = .36, diag = (xa, ya, xc, yc) => { const e = add(new THREE.BoxGeometry(Math.hypot(xc - xa, yc - ya), .036, T * .7), fr2, (xa + xc) / 2, (ya + yc) / 2, (za + zb) / 2); e.rotation.z = Math.atan2(yc - ya, xc - xa); };
+      diag(xb - T, RIM - .06, xm, ym); diag(xm, ym, xb - T, .11); span(xfr + T, xb - T, ym - .018, ym + .018, za + .006, zb - .006, fr2);              // ‘<’ 모양 보강대 + 꼭짓점 높이의 가로대
+      for (const px of [xfr + T / 2, xb - T / 2]) { add(new THREE.CylinderGeometry(.016, .016, .012, 12), foot, px, .006, (za + zb) / 2);                // 조절발
+        for (const by of [RIM - .025, .09]) { const b = add(new THREE.CylinderGeometry(.006, .006, .004, 10), bolt, px, by, zo); b.rotation.x = Math.PI / 2; } }   // 볼트
+      for (const by of [S1 - .02, HT - .02]) { const b = add(new THREE.CylinderGeometry(.006, .006, .004, 10), bolt, xb - T / 2, by, zo); b.rotation.x = Math.PI / 2; }
     }
-    span(xb - T, xb, TC - .12, TC - .08, z0 + T, z1 - T, fr2); span(xb - T, xb, .06, .1, z0 + T, z1 - T, fr2); span(xfr + .1, xfr + .13, TC - .06, TC - .03, z0 + T, z1 - T, fr2);   // 좌우를 잇는 뒤쪽 가로대 2개 + 상판 밑 앞 가로대
-    for (const [y, dep] of [[S1, .24], [S2, .2]]) { span(xb - dep, xb, y - .016, y, z0 + T, z1 - T, carbon); span(xb - dep - .004, xb - dep, y - .016, y, z0 + T, z1 - T, red); span(xb - dep, xb, y - .04, y - .016, z0 + T, z0 + T + .02, fr2); span(xb - dep, xb, y - .04, y - .016, z1 - T - .02, z1 - T, fr2); }   // 모니터 선반 · 윗선반 (앞에 붉은 띠)
+    span(xb - T, xb, TC - .12, TC - .08, z0 + T, z1 - T, fr2); span(xb - T, xb, .07, .11, z0 + T, z1 - T, fr2);                                           // 좌우를 잇는 뒤쪽 가로대 2개
+    span(xfr + .1, xfr + .135, TC - .075, TC - .04, z0 + T, z1 - T, fr2); for (const k of [-1, 1]) span(xfr + .105, xfr + .13, TC - .04, TC - .019, dz + k * .2 - .012, dz + k * .2 + .012, fr2);   // 상판 밑 앞 가로대 + 상판 받침 2개
+    span(xb - .03, xb, S1 - .09, S1 - .05, z0 + T, z1 - T, fr2); span(xb - .03, xb, HT - .1, HT - .06, z0 + T, z1 - T, fr2);                               // 선반 뒤 가로대
+    for (const [y, dep] of [[S1, .24], [S2, .2]]) {                                                                                                       // 모니터 선반 · 윗선반: 두꺼운 카본 판 + 앞 붉은 띠 + 밑면 LED 띠
+      span(xb - dep, xb, y - .014, y, z0 + T, z1 - T, carbon); span(xb - dep - .003, xb + .001, y - .019, y - .014, z0 + T, z1 - T, red); span(xb - dep + .002, xb, y - .028, y - .019, z0 + T, z1 - T, fr2);
+      span(xb - dep, xb, y - .05, y - .028, z0 + T, z0 + T + .02, fr2); span(xb - dep, xb, y - .05, y - .028, z1 - T - .02, z1 - T, fr2);                 // 선반 받침
+      span(xb - .05, xb - .035, y - .034, y - .028, z0 + T + .04, z1 - T - .04, ledM); }
   }
   const DESKS = ['IKEA UTVISNING', '락키홈즈 게이밍 책상', '카본 게이밍 책상 SZ15'];
   swaps.push({ action: () => { const k = env.deskB = ((env.deskB || 0) + 1) % 3; deskA.visible = k === 0; deskB.visible = k === 1; deskC.visible = k === 2;
       const topY = [TY, .74, .75][k], shY = [SY, .74, .87][k];                                                            // 상판 높이 · 태블릿과 화분이 놓이는 높이(선반 또는 상판)
-      onTop.position.y = topY - TY; tablet.position.y = shY + .095; deskPlant.position.y = shY; monG.position.y = k === 2 ? .87 - SY : 0; shadowDirty(dx, dz, 7.5); },
+      onTop.position.y = topY - TY; tablet.position.y = shY + .095; deskPlant.position.y = shY; monG.position.y = k === 2 ? .87 - SY : 0;
+      if (env.readLamp) { env.readLamp.position.set(k === 2 ? -.02 : 0, 0, k === 2 ? -.085 : 0); env.readLamp.updateMatrixWorld(true); } shadowDirty(dx, dz, 7.5); },
     text: () => `책상 바꾸기 (${DESKS[((env.deskB || 0) + 1) % 3]})`, x: dx, z: dz, range: 1.5 });
   // 사무용 의자 (회색, 바퀴 달린 5발) — 창을 등지고 책상(거실 쪽)을 바라봄
   const ch = new THREE.Group(); ch.position.set(.56, 0, dz); ch.rotation.y = -.18; scene.add(ch);
@@ -1033,7 +1044,7 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, sp = box(.3, .025, .04, Math.cos(a) * .15, .09, Math.sin(a) * .15, dgray, ch); sp.rotation.y = -a;
     const w = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), M.black); w.position.set(Math.cos(a) * .3, .03, Math.sin(a) * .3); ch.add(w); }
   // 플로어 스탠드: IKEA RÖDFLIK 뢰드플리크 독서등 (그레이그린) — 높이 140 · 받침 지름 25 · 갓 지름 16 cm, 선반과 책장 사이
-  { const lx = 1.42, lz = .3, R = .12, gg = std({ color: 0x6f7f76, roughness: .35, metalness: .2 }), brass = std({ color: 0xc9a24a, roughness: .3, metalness: .7 });
+  { const iL0 = scene.children.length, lx = 1.42, lz = .3, R = .12, gg = std({ color: 0x6f7f76, roughness: .35, metalness: .2 }), brass = std({ color: 0xc9a24a, roughness: .3, metalness: .7 });
     cyl(.125, .018, lx, .009, lz, gg, 32); cyl(.011, 1.26, lx, .018 + .63, lz, gg, 12);
     const arc = new THREE.Mesh(new THREE.TorusGeometry(R, .011, 10, 20, Math.PI / 2), gg); arc.rotation.y = Math.PI / 2; arc.position.set(lx, 1.278, lz + R); scene.add(arc);   // 위에서 책상 쪽으로 휘는 목
     const head = new THREE.Group(); head.position.set(lx, 1.278 + R, lz + R + .03); scene.add(head);
@@ -1048,7 +1059,8 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
     const sp = new THREE.SpotLight(0xffe9c2, 10, 5, 1.08, .75, 1.3); sp.position.copy(head.position).add(aimAt.clone().sub(head.position).normalize().multiplyScalar(.12)); sp.target.position.copy(aimAt); scene.add(sp, sp.target);
     sp.castShadow = true; sp.shadow.mapSize.set(512, 512); sp.shadow.camera.near = .05; sp.shadow.bias = -.002; sp.shadow.normalBias = .01; sp.shadow.autoUpdate = false; sp.userData.stale = true; shadowLights.push(sp);
     const rl = { on: true }, gOn = new THREE.Color(0xfffbe8), gOff = new THREE.Color(0x7d7c78);
-    doors.push({ action: () => { rl.on = !rl.on; sp.intensity = rl.on ? 10 : 0; glow.material.color.copy(rl.on ? gOn : gOff); }, text: () => `독서등 ${rl.on ? '끄기' : '켜기'}`, locked: false, x: lx, y: 1.3, z: lz + R, range: 1.5, aim: .72 }); }
+    doors.push({ action: () => { rl.on = !rl.on; sp.intensity = rl.on ? 10 : 0; glow.material.color.copy(rl.on ? gOn : gOff); }, text: () => `독서등 ${rl.on ? '끄기' : '켜기'}`, locked: false, x: lx, y: 1.3, z: lz + R, range: 1.5, aim: .72 });
+    const lg = env.readLamp = new THREE.Group(); for (const o of scene.children.slice(iL0)) lg.add(o); scene.add(lg); }   // 스탠드 한 묶음 (선반형 책상일 때 프레임과 겹치지 않게 살짝 옮김)
   // 4단 철제 선반 (폭 110 × 깊이 35 × 높이 150 cm) — 의자에 앉았을 때 왼쪽(위쪽 벽)
   const sx0 = .14, sw = 1.1, sd = .35, szc = .11 + sd / 2, sxc = sx0 + sw / 2, tiers = [.08, .52, .96, 1.4];
   for (const x of [sx0 + .015, sx0 + sw - .015]) for (const z of [szc - sd / 2 + .015, szc + sd / 2 - .015]) cyl(.013, 1.5, x, .75, z, steel, 10);
