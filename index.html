@@ -945,15 +945,20 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   dualSense({ shell: 0xf4f5f7, mid: 0x17181b, stick: 0x1f2023, btn: 0xf9f9f9, clear: true, pad: 0xf4f5f7, light: 0x3d6dff, sym: '#8e949c' }, dx - .12, dz + .36, -Math.PI / 2 + .25);   // 화이트
   dualSense({ shell: 0x1f3fc9, mid: 0x1934a8, stick: 0x2c50d6, btn: 0x2445cf, clear: false, pad: 0x2a4cd4, light: 0x6f95ff, sym: '#e9eeff' }, dx - .02, dz + .5, -Math.PI / 2 - .3);        // 코발트 블루
   const tablet = box(.012, .19, .26, dx + .19, SY + .095, dz - .43, dgray); tablet.rotation.z = .3;                       // 태블릿
-  const scrTex = new THREE.TextureLoader().load('assets/desktop.jpg'); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.repeat.set(.917, 1); scrTex.offset.set(.0415, 0);   // 사용자가 준 바탕화면(16:9)을 화면 비율에 맞춰 좌우만 살짝 잘라 씀
-  const silver = std({ color: 0xc9ccd0, roughness: .3, metalness: .6 });
-  const monOn = new THREE.MeshBasicMaterial({ map: scrTex }), monOff = std({ color: 0x08090b, roughness: .25 }), monS = { on: true };
+  // 모니터: 한성컴퓨터 TFG27F16V — 27형(68.6 cm) FHD 16:9, 1500R 커브드, 검은 얇은 베젤 + V자 받침. 화면 약 59.8 × 33.6 cm, 받침 포함 높이 약 46 cm(가정)
+  const scrTex = new THREE.TextureLoader().load('assets/desktop.jpg'); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.wrapS = THREE.RepeatWrapping; scrTex.repeat.set(-1, 1); scrTex.offset.set(1, 0);   // 휜 화면 안쪽 면에 붙이므로 좌우를 뒤집어 바르게 보이게 함
+  const monOn = new THREE.MeshBasicMaterial({ map: scrTex, side: THREE.BackSide }), monOff = new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: .25, side: THREE.BackSide }), monS = { on: true };
   const iM0 = scene.children.length;
-  const scr = new THREE.Mesh(new THREE.BoxGeometry(.018, .38, .62), [silver, monOn, silver, silver, silver, silver]);
-  scr.position.set(dx + .2, 1.25, dz + .05); scene.add(scr);   // 모니터는 선반 위
-  doors.push({ action: () => { monS.on = !monS.on; scr.material[1] = monS.on ? monOn : monOff; }, text: () => `모니터 ${monS.on ? '끄기' : '켜기'}`, locked: false, x: dx + .19, y: 1.25, z: dz + .05, range: 1.5, aim: .7, front: [-1, 0] });
-  box(.019, .07, .62, dx + .2, 1.025, dz + .05, silver);                                                              // 모니터 턱
-  { const st = box(.012, .2, .14, dx + .23, .98, dz + .05, silver); st.rotation.z = -.25; } box(.17, .008, .2, dx + .2, .889, dz + .05, silver);
+  const MR = 1.5, MW = .598, MH = .336, mx = dx + .2, mz = dz + .05, my = SY + .105 + MH / 2 + .012, mblk = std({ color: 0x151618, roughness: .45 }), mblk2 = new THREE.MeshStandardMaterial({ color: 0x151618, roughness: .45, side: THREE.DoubleSide });
+  const arc = (r, w, hgt, m, y) => { const a = w / MR, e = new THREE.Mesh(new THREE.CylinderGeometry(r, r, hgt, 40, 1, true, Math.PI / 2 - a / 2, a), m); e.position.set(mx - MR, y, mz); scene.add(e); return e; };   // 곡률 중심이 의자 쪽에 있는 원통 조각
+  const scr = arc(MR, MW, MH, monOn, my);                                                                                // 화면
+  arc(MR + .0015, MW + .014, MH + .03, mblk2, my - .006);                                                                // 베젤(아래가 조금 두꺼움)
+  arc(MR + .022, MW + .014, MH + .03, mblk, my - .006);                                                                  // 뒤판
+  for (const sy of [-1, 1]) { const a = (MW + .014) / MR, rg = new THREE.Mesh(new THREE.RingGeometry(MR + .0015, MR + .022, 40, 1, -a / 2, a), mblk2); rg.rotation.x = -Math.PI / 2; rg.position.set(mx - MR, my - .006 + sy * (MH + .03) / 2, mz); scene.add(rg); }   // 위 · 아래 테두리
+  { const nk = box(.022, .15, .05, mx + .04, SY + .1, mz, mblk); nk.rotation.z = -.2; box(.05, .07, .09, mx + .028, my - .05, mz, mblk);                // 목 + 뒤 연결부
+    for (const sz of [-1, 1]) { const lg = box(.27, .012, .02, mx - .05, SY + .008, mz + sz * .115, mblk); lg.rotation.y = sz * 1.05; box(.03, .01, .022, mx - .11, SY + .005, mz + sz * .225, mblk); }   // V자 다리 + 끝 받침
+    box(.012, .003, .02, mx - MR + Math.sqrt(MR * MR) - .001, my - MH / 2 - .012, mz, std({ color: 0x4a4c50, roughness: .4 })); }                           // 아래 가운데 로고 자리
+  doors.push({ action: () => { monS.on = !monS.on; scr.material = monS.on ? monOn : monOff; }, text: () => `모니터 ${monS.on ? '끄기' : '켜기'}`, locked: false, x: mx - .01, y: my, z: mz, range: 1.5, aim: .7, front: [-1, 0] });
   const monG = new THREE.Group(); for (const o of scene.children.slice(iM0)) monG.add(o); scene.add(monG);                 // 모니터 한 묶음 (책상에 따라 받침 높이가 조금 달라 함께 움직임)
   const deskPlant = plant(dx + .19, SY, dz + .5, { kind: 'bush', s: .7, potR: .045, potH: .075 });
   // 바꿔 볼 책상: 락키홈즈 게이밍 컴퓨터 책상 1200 (화이트, 120 × 60 × 74 cm) — 앞쪽이 안으로 휜 흰 상판 · 양옆 X자 철제 다리 · 모니터 받침대. 책상에 상호작용하면 서로 바뀜
@@ -1844,6 +1849,7 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'UTVISNING 우트비스닝', d: '게이밍책상+선반, 물푸레나무 무늬/화이트 · 120x60 cm', w: 149000, u: 'utvisning-gaming-desk-with-shelf-ash-effect-white-80586399', p: [1.5, .78, 1.1], altKey: 'deskB',
     alt: [{ n: '락키홈즈 게이밍 컴퓨터 책상 1200', d: '화이트 · 120 x 60 x 74 cm', w: 45900, s: '쿠팡', u: 'coupang-7800192807', url: 'https://www.coupang.com/vp/products/7800192807?itemId=21123338299&vendorItemId=95614161160' },
       { n: '카본 게이밍 컴퓨터책상 SZ15', d: '블랙 · 120 x 60 cm, 선반 포함 높이 148 cm', w: 89000, s: '쿠팡', u: 'coupang-8536363642', url: 'https://www.coupang.com/vp/products/8536363642?itemId=24728093017&vendorItemId=94706626355' }] },
+  { n: '한성컴퓨터 TFG27F16V', d: '27형 FHD 1500R 커브드 180Hz 게이밍 모니터 (VA, 16:9)', w: 184000, s: '쿠팡', u: 'coupang-229430068', url: 'https://www.coupang.com/vp/products/229430068', p: [1.4, 1.2, 1.15] },
   { n: 'BESTÅ 베스토', d: 'TV장식장+도어, 화이트/라프비켄/스투바르프 화이트 · 120x42x48 cm', w: 186000, u: 'besta-tv-bench-with-doors-white-lappviken-stubbarp-white-s69432068', p: [2.7, .5, 3.1],
     alt: { d: 'TV장식장+도어, 화이트스테인 참나무무늬/라프비켄/스투바르프 · 120x42x48 cm', u: 'besta-tv-bench-with-doors-white-stained-oak-effect-lappviken-stubbarp-white-stained-oak-effect-s39432084' } },
   { n: 'KALLAX 칼락스', d: '선반유닛, 화이트 · 77x147 cm', w: 109000, u: 'kallax-shelving-unit-white-20351884', p: [4.305, 1.3, 1.69] },
