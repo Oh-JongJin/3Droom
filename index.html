@@ -859,6 +859,7 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   const dx = 1.24, dz = 1.1, DW = 1.2, DD = .6, TY = .745, SY = TY + .14, SD = .22;   // 책상 중심 · 폭(z) · 깊이(x) · 상판 윗면 · 선반 윗면 · 선반 깊이
   const ash = std({ color: 0xdccaa8, roughness: .55 }), ashE = std({ color: 0xcdb991, roughness: .6 }), fr = std({ color: 0xf4f4f1, roughness: .4, metalness: .15 });
   const xb = dx + DD / 2, xfr = dx - DD / 2;                                             // 뒤(책장 쪽) · 앞(의자 쪽) 가장자리
+  const iA0 = scene.children.length;                                                     // 여기부터 만든 것이 UTVISNING 책상 본체 (아래에서 한 묶음으로 모아 다른 책상과 바꿔 보임)
   box(DD - .03, .022, DW, dx + .015, TY - .011, dz, ash); { const bv = box(.036, .012, DW, xfr + .016, TY - .012, dz, ash); bv.rotation.z = -.38; } box(.004, .02, DW, xb - .002, TY - .011, dz, ashE);   // 상판 + 비스듬한 앞 모서리
   box(SD, .018, DW, xb - SD / 2, SY - .009, dz, ash); box(.004, .018, DW, xb - SD - .002, SY - .009, dz, ashE);                                                // 위 선반 (모니터 받침)
   for (const sz of [-1, 1]) { const z = dz + sz * (DW / 2 - .03);                         // 양옆 사다리꼴 프레임
@@ -874,12 +875,15 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
     box(.012, .012, .05, dx, .53, zk + .02, fr); box(.012, .04, .012, dx, .545, zk + .045, fr);
     const band = new THREE.Mesh(new THREE.TorusGeometry(.085, .01, 8, 20, Math.PI), hk); band.position.set(dx, .45, zk + .035); scene.add(band);
     for (const sx of [-1, 1]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .035, 16), hk); cup.rotation.x = Math.PI / 2; cup.rotation.z = Math.PI / 2; cup.position.set(dx + sx * .085, .43, zk + .035); scene.add(cup); } }
+  const deskA = new THREE.Group(); for (const o of scene.children.slice(iA0)) deskA.add(o); scene.add(deskA);
   blockCollider(dx - DD / 2, dz - DW / 2, dx + DD / 2, dz + DW / 2);
+  const iT0 = scene.children.length;
   box(.3, .004, .74, dx - .13, .747, dz, std({ color: 0xffffff, roughness: .3, transparent: true, opacity: .55 }));   // 데스크 매트
   box(.11, .012, .28, dx - .15, .755, dz - .06, std({ color: 0xdcdde0, roughness: .4, metalness: .3 }));            // 키보드
   { const m = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), white); m.scale.set(1.6, .55, 1); m.position.set(dx - .15, .757, dz + .17); scene.add(m); }
   box(.2, .014, .29, dx - .1, .752, dz + .43, std({ color: 0xf2ecdf, roughness: .9 })); box(.003, .016, .29, dx - .1, .753, dz + .43, dgray);   // 펼친 노트
-  { const t = box(.012, .19, .26, dx + .19, SY + .095, dz - .43, dgray); t.rotation.z = .3; }                              // 태블릿
+  const onTop = new THREE.Group(); for (const o of scene.children.slice(iT0)) onTop.add(o); scene.add(onTop);          // 상판 위 소품(매트 · 키보드 · 마우스 · 노트)
+  const tablet = box(.012, .19, .26, dx + .19, SY + .095, dz - .43, dgray); tablet.rotation.z = .3;                       // 태블릿
   const scrTex = new THREE.TextureLoader().load('assets/desktop.jpg'); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.repeat.set(.917, 1); scrTex.offset.set(.0415, 0);   // 사용자가 준 바탕화면(16:9)을 화면 비율에 맞춰 좌우만 살짝 잘라 씀
   const silver = std({ color: 0xc9ccd0, roughness: .3, metalness: .6 });
   const monOn = new THREE.MeshBasicMaterial({ map: scrTex }), monOff = std({ color: 0x08090b, roughness: .25 }), monS = { on: true };
@@ -888,7 +892,27 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   doors.push({ action: () => { monS.on = !monS.on; scr.material[1] = monS.on ? monOn : monOff; }, text: () => `모니터 ${monS.on ? '끄기' : '켜기'}`, locked: false, x: dx + .19, y: 1.25, z: dz + .05, range: 1.5, aim: .7, front: [-1, 0] });
   box(.019, .07, .62, dx + .2, 1.025, dz + .05, silver);                                                              // 모니터 턱
   { const st = box(.012, .2, .14, dx + .23, .98, dz + .05, silver); st.rotation.z = -.25; } box(.17, .008, .2, dx + .2, .889, dz + .05, silver);
-  plant(dx + .19, SY, dz + .5, { kind: 'bush', s: .7, potR: .045, potH: .075 });
+  const deskPlant = plant(dx + .19, SY, dz + .5, { kind: 'bush', s: .7, potR: .045, potH: .075 });
+  // 바꿔 볼 책상: 락키홈즈 게이밍 컴퓨터 책상 1200 (화이트, 120 × 60 × 74 cm) — 앞쪽이 안으로 휜 흰 상판 · 양옆 X자 철제 다리 · 모니터 받침대. 책상에 상호작용하면 서로 바뀜
+  const deskB = new THREE.Group(); deskB.visible = false; scene.add(deskB);
+  { const TB = .74, wt = std({ color: 0xf6f6f4, roughness: .45 }), edge = std({ color: 0x3a3b40, roughness: .6 }), leg = std({ color: 0xf2f2f0, roughness: .4, metalness: .2 });
+    const add = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); deskB.add(e); return e; };
+    const top = (inset, th) => { const w = DD / 2 - inset, h = DW / 2 - inset, r = .03, sh = new THREE.Shape();   // 모양의 x = 깊이(앞 -, 뒤 +), y = 폭. 앞 가장자리 가운데가 5 cm 안으로 휨
+      sh.moveTo(w, -h); sh.lineTo(w, h); sh.lineTo(-w + r, h); sh.quadraticCurveTo(-w, h, -w, h - r); sh.bezierCurveTo(-w, h * .45, -w + .055, h * .4, -w + .055, 0); sh.bezierCurveTo(-w + .055, -h * .4, -w, -h * .45, -w, -h + r); sh.quadraticCurveTo(-w, -h, -w + r, -h); sh.lineTo(w, -h);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 16 }); g.rotateX(Math.PI / 2); return g; };
+    add(top(0, .018), wt, dx, TB, dz); add(top(.012, .012), edge, dx, TB - .018, dz);                              // 흰 상판 + 아래 짙은 띠
+    const tube = (x0, y0, x1, y1, z) => { const e = add(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), .035, .03), leg, (x0 + x1) / 2, (y0 + y1) / 2, z); e.rotation.z = Math.atan2(y1 - y0, x1 - x0); };
+    for (const sz of [-1, 1]) { const z = dz + sz * (DW / 2 - .09), xa = xfr + .08, xc = xb - .06, yt = TB - .048;
+      tube(xa, yt, xc, .0, z); tube(xc, yt, xa, .0, z);                                                            // X자 다리
+      add(new THREE.BoxGeometry(xc - xa + .06, .03, .03), leg, (xa + xc) / 2, TB - .045, z);                         // 상판 밑 가로대
+      for (const px of [xa, xc]) add(new THREE.BoxGeometry(.07, .02, .035), std({ color: 0xdedede, roughness: .5 }), px, .01, z); }   // 발
+    add(new THREE.BoxGeometry(.03, .03, DW - .18), leg, xb - .09, TB - .045, dz); add(new THREE.BoxGeometry(.025, .025, DW - .2), leg, dx + .01, .37, dz);   // 좌우를 잇는 가로대(X자 교차점)
+    const rw = .56, rz = dz + .05;                                                                                 // 모니터 받침대 (윗면 높이는 기존 선반과 같게 해서 모니터를 그대로 올림)
+    add(new RoundedBoxGeometry(.2, .016, rw, 3, .006), wt, xb - .12, SY - .008, rz); for (const sz of [-1, 1]) add(new THREE.BoxGeometry(.18, SY - TB - .016, .016), wt, xb - .12, (SY - .016 + TB) / 2, rz + sz * (rw / 2 - .012));
+  }
+  doors.push({ action: () => { const B = env.deskB = !env.deskB; deskA.visible = !B; deskB.visible = B; onTop.position.y = B ? -.005 : 0;
+      tablet.position.y = (B ? .74 : SY) + .095; deskPlant.position.y = B ? .74 : SY; shadowDirty(dx, dz, 7.5); },      // 받침대 밖에 있던 태블릿 · 화분은 상판으로 내려놓음
+    text: () => `책상 바꾸기 (${env.deskB ? 'IKEA UTVISNING' : '락키홈즈 게이밍 책상'})`, locked: false, x: xfr + .05, y: .72, z: dz + .3, range: 1.2, aim: .6 });
   // 사무용 의자 (회색, 바퀴 달린 5발) — 창을 등지고 책상(거실 쪽)을 바라봄
   const ch = new THREE.Group(); ch.position.set(.56, 0, dz); ch.rotation.y = -.18; scene.add(ch);
   const rbx = (w, h, d, x, y, z, r, mat) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, r), mat); m.position.set(x, y, z); ch.add(m); return m; };
@@ -1639,7 +1663,8 @@ const IK = 'https://www.ikea.com/kr/ko/p/';
 const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'MALMKÖPING 말름셰핑', d: '2인용소파, 티블레뷔 그레이그린 · 폭 180 cm', w: 749000, u: 'malmkoeping-2-seat-sofa-tibbleby-grey-green-s99626296', p: [2.995, .78, .95] },
   { n: 'RÖDFLIK 뢰드플리크', d: '플로어스탠드/독서등, 그레이그린 · 높이 140 cm', w: 49900, u: 'roedflik-floor-reading-lamp-grey-green-20563579', p: [1.42, 1.15, .3] },
-  { n: 'UTVISNING 우트비스닝', d: '게이밍책상+선반, 물푸레나무 무늬/화이트 · 120x60 cm', w: 149000, u: 'utvisning-gaming-desk-with-shelf-ash-effect-white-80586399', p: [1.5, .78, 1.1] },
+  { n: 'UTVISNING 우트비스닝', d: '게이밍책상+선반, 물푸레나무 무늬/화이트 · 120x60 cm', w: 149000, u: 'utvisning-gaming-desk-with-shelf-ash-effect-white-80586399', p: [1.5, .78, 1.1], altKey: 'deskB',
+    alt: { n: '락키홈즈 게이밍 컴퓨터 책상 1200', d: '화이트 · 120 x 60 x 74 cm', w: 45900, s: '쿠팡', u: 'coupang-7800192807', url: 'https://www.coupang.com/vp/products/7800192807?itemId=21123338299&vendorItemId=95614161160' } },
   { n: 'BESTÅ 베스토', d: 'TV장식장+도어, 화이트/라프비켄/스투바르프 화이트 · 120x42x48 cm', w: 186000, u: 'besta-tv-bench-with-doors-white-lappviken-stubbarp-white-s69432068', p: [2.7, .5, 3.1],
     alt: { d: 'TV장식장+도어, 화이트스테인 참나무무늬/라프비켄/스투바르프 · 120x42x48 cm', u: 'besta-tv-bench-with-doors-white-stained-oak-effect-lappviken-stubbarp-white-stained-oak-effect-s39432084' } },
   { n: 'KALLAX 칼락스', d: '선반유닛, 화이트 · 77x147 cm', w: 109000, u: 'kallax-shelving-unit-white-20351884', p: [4.305, 1.3, 1.69] },
@@ -1674,7 +1699,7 @@ function toggleTags() {
   if (!tagS.on) { tagS.active = null; tagS.key = ''; $('pcard').style.display = 'none'; }
 }
 $('tagsBtn').onclick = (e) => { toggleTags(); e.currentTarget.blur(); };
-const tagInfo = (q) => (q.alt && env.oak) ? { ...q, ...q.alt } : q;
+const tagInfo = (q) => (q.alt && env[q.altKey ?? 'oak']) ? { ...q, ...q.alt } : q;   // 색상 · 제품을 바꿔 볼 수 있는 가구는 지금 보이는 쪽 정보를 표시
 function wallBetween(ax, az, bx, bz) {      // 플레이어와 점 사이를 벽(닫힌 문 포함)이 가로막는지 — 평면에서 선분 교차로 판정
   const cr = (x1, z1, x2, z2, x3, z3) => (x2 - x1) * (z3 - z1) - (z2 - z1) * (x3 - x1);
   for (const c of colliders) {
