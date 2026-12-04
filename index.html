@@ -156,6 +156,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 /* ───────────── 평면 데이터 (단위 m, x→오른쪽, z→아래쪽, 벽 중심선 기준) ───────────── */
 const H = 2.3;          // 천장 높이
@@ -1554,8 +1555,6 @@ const wardB = { groups: [], doors: [] };
 {
   const W = .81, D = .565, Hh = 1.87, p = .018, y0 = .02, dt = .018, body = std({ color: 0xf4f4f1, roughness: .55 }), front = std({ color: 0xfbfbf9, roughness: .4 }), back = std({ color: 0xececE8, roughness: .8 });
   const cols = [0x2f3640, 0xe8e4da, 0x8a9aa8, 0xb9a58c, 0x4a5a6a, 0x6b7a63, 0x9b6f5a, 0xd7cfc2, 0x1f2328, 0x7a4a4a, 0xc9b8a0];
-  const mirrorM = new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 64, 256);
-    q.addColorStop(0, '#dfe8ec'); q.addColorStop(.45, '#b9c7cf'); q.addColorStop(.55, '#eef3f5'); q.addColorStop(1, '#a9b6bd'); g.fillStyle = q; g.fillRect(0, 0, 64, 256); return new THREE.CanvasTexture(c); })() });
   const unit = (cz, kind, seed) => {
     const cx = 7.14 - D / 2, g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = -Math.PI / 2; g.visible = false; scene.add(g); wardB.groups.push(g);
     const bx = (ww, hh, dd, x, y, z, m) => box(ww, hh, dd, x, y, z, m, g);
@@ -1581,7 +1580,11 @@ const wardB = { groups: [], doors: [] };
     const parts = [], dw = W / 2 - .003, dh2 = Hh - doorY0 - .004;
     for (const sx of [-1, 1]) { const pivot = new THREE.Group(); pivot.position.set(sx * W / 2, 0, D / 2 - dt); g.add(pivot);
       box(dw, dh2, dt, -sx * W / 4, doorY0 + dh2 / 2, dt / 2, front, pivot);
-      if (kind === 'mirror' && sx > 0) { box(.2, 1.5, .004, -sx * W / 4, .22 + .75, dt + .002, mirrorM, pivot); box(.212, 1.512, .003, -sx * W / 4, .22 + .75, dt + .0005, std({ color: 0xd8d8d4, roughness: .4 }), pivot); }   // 전신거울
+      if (kind === 'mirror' && sx > 0) {                                                                                           // 전신거울: 실제로 방이 비침 (거울이 화면에 보일 때만 한 번 더 그리므로 그때만 부하가 늘어남)
+        const mir = new Reflector(new THREE.PlaneGeometry(.2, 1.5), { textureWidth: MOBILE ? 128 : 256, textureHeight: MOBILE ? 960 : 1920, color: 0x8f9396, clipBias: .003 });
+        mir.position.set(-sx * W / 4, .22 + .75, dt + .0045); pivot.add(mir);
+        { const draw = mir.onBeforeRender; let n = 0; mir.onBeforeRender = function (...a) { if (n++ % 2 === 0) draw.apply(this, a); }; }   // 반사 장면은 두 프레임에 한 번만 다시 그려 부하를 줄임
+        box(.212, 1.512, .003, -sx * W / 4, .22 + .75, dt + .0015, std({ color: 0xd8d8d4, roughness: .4 }), pivot); }
       parts.push({ pivot, angle: sx * 1.7 }); }
     parts.push(...extra);
     const e = { parts, open: false, t: 0, locked: true, label: '옷장', hl: [], aim: .5, x: cx - D / 2, y: 1.4, z: cz }; doors.push(e); wardB.doors.push(e);
@@ -2159,10 +2162,11 @@ setMode('walk');
 
 let last = performance.now(), lastRoom = null;
 function frame(now) {
-  { const raw = now - last;                                   // 최근 45프레임 평균이 초당 42프레임보다 느리면 해상도 배율을 한 단계 낮춤 (다시 올리지는 않음)
-    if (now > 3000 && raw < 250) { quality.t += raw; quality.n++; }
-    if (quality.n >= 45) { const avg = quality.t / quality.n; quality.t = quality.n = 0;
-      if (avg > 24 && quality.ratio > 1) { quality.ratio = Math.max(1, quality.ratio - .25); renderer.setPixelRatio(quality.ratio); } } }
+  { const raw = now - last;                                   // 해상도 자동 조절: 초당 26프레임 아래가 두 번 연속(각 60프레임 평균) 이어질 때만 배율을 한 단계 낮춤 (다시 올리지는 않음).
+    //   절전 모드의 30프레임 제한이나 로딩 중 순간 끊김은 느린 것으로 치지 않는다
+    if (now > 6000 && raw < 150 && !document.hidden) { quality.t += raw; quality.n++; }
+    if (quality.n >= 60) { const avg = quality.t / quality.n; quality.t = quality.n = 0; quality.slow = avg > 38 ? (quality.slow || 0) + 1 : 0;
+      if (quality.slow >= 2 && quality.ratio > 1) { quality.slow = 0; quality.ratio = Math.max(1, quality.ratio - .25); renderer.setPixelRatio(quality.ratio); } } }
   const dt = Math.min(.05, (now - last) / 1000); last = now;
 
   for (const d of doors) {
