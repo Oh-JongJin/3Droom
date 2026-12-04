@@ -796,7 +796,12 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
     books(zc - .285, zc - .095, .48, .21); books(zc - .065, zc + .285, .48, .2); books(zc - .285, zc + .285, .145, .22);
     const brass = std({ color: 0xb59a5a, roughness: .3, metalness: .75 }), zl = zc - .27;                                                // 초록 갓 뱅커스 램프
     cyl(.075, .02, x, .81, zl, brass, 28); cyl(.045, .02, x, .83, zl, brass, 20); cyl(.008, .2, x, .93, zl, brass, 10);
-    { const sh = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .13, 8, 18), std({ color: 0x1c9a3c, roughness: .15, emissive: 0x0b3a16 })); sh.rotation.x = Math.PI / 2; sh.scale.y = 1; sh.position.set(x + .01, 1.06, zl + .01); scene.add(sh); }
+    { const shM = std({ color: 0x1c9a3c, roughness: .15, emissive: 0x1f8a3a, emissiveIntensity: .75 }), sh = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .13, 8, 18), shM); sh.rotation.x = Math.PI / 2; sh.scale.y = 1; sh.position.set(x + .01, 1.06, zl + .01); scene.add(sh);
+      const under = box(.07, .004, .15, x + .01, 1.012, zl + .01, new THREE.MeshBasicMaterial({ color: 0xfff1cc }));                     // 갓 아래 전구 빛
+      const bl = new THREE.SpotLight(0xffe6b8, 2.2, 1.3, 1.1, 1, 1.5); bl.position.set(x + .01, 1.02, zl + .01); bl.target.position.set(x - .02, .8, zl + .03); scene.add(bl, bl.target);   // 아래 책장 윗면을 은은하게 비춤
+      const st = { on: true }, uOn = new THREE.Color(0xfff1cc), uOff = new THREE.Color(0x6f6d66);
+      doors.push({ action: () => { st.on = !st.on; shM.emissiveIntensity = st.on ? .75 : .04; under.material.color.copy(st.on ? uOn : uOff); bl.intensity = st.on ? 2.2 : 0; },
+        text: () => `책장 램프 ${st.on ? '끄기' : '켜기'}`, locked: false, x, y: 1.05, z: zl, range: 1.5, aim: .78 }); }
     box(.012, .3, .07, backX + .02, .95, zc - .08, std({ color: 0x1a1512, roughness: .6 }));                                             // 길쭉한 검은 상자
     plant(x, .8, zc + .2, { kind: 'bush', s: .7, potR: .06, potH: .09, pot: std({ color: 0x9a8474, roughness: .9 }) });
     { const m = new THREE.Mesh(new THREE.SphereGeometry(.03, 14, 10), std({ color: 0xf2d544, roughness: .6 })); m.position.set(x + .06, .83, zc + .04); scene.add(m); }
@@ -878,35 +883,65 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
   const deskA = new THREE.Group(); for (const o of scene.children.slice(iA0)) deskA.add(o); scene.add(deskA);
   blockCollider(dx - DD / 2, dz - DW / 2, dx + DD / 2, dz + DW / 2);
   const iT0 = scene.children.length;
-  box(.11, .012, .28, dx - .15, .755, dz - .06, std({ color: 0xdcdde0, roughness: .4, metalness: .3 }));            // 키보드
-  { const m = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), white); m.scale.set(1.6, .55, 1); m.position.set(dx - .15, .757, dz + .17); scene.add(m); }
+  { // 키보드: 은색 알루미늄 판 위에 낮은 흰 키 (5줄 × 15칸, 맨 앞줄 가운데는 스페이스바). 의자 쪽이 앞줄
+    const kb = new THREE.Group(); kb.position.set(dx - .15, TY, dz - .06); scene.add(kb);
+    const plate = new THREE.Mesh(new RoundedBoxGeometry(.108, .007, .288, 4, .003), std({ color: 0xd4d6d9, roughness: .35, metalness: .6 })); plate.position.y = .005; plate.rotation.z = .035; kb.add(plate);
+    const keyM = std({ color: 0xfafafa, roughness: .5 }), dummy = new THREE.Object3D(), keys = [];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 15; c++) { if (r === 0 && c >= 4 && c <= 9) continue; keys.push([r, c, 1]); }
+    const km = new THREE.InstancedMesh(new RoundedBoxGeometry(.0155, .004, .0158, 2, .0015), keyM, keys.length);
+    keys.forEach(([r, c], i) => { const kx = -.04 + r * .0195; dummy.position.set(kx, .0105 + (kx + .054) * .035, -.1295 + c * .0185); dummy.rotation.z = .035; dummy.updateMatrix(); km.setMatrixAt(i, dummy.matrix); });
+    kb.add(km);
+    const sp = new THREE.Mesh(new RoundedBoxGeometry(.0155, .004, .108, 2, .0015), keyM); sp.position.set(-.04, .0105 + .014 * .035, -.1295 + 6.5 * .0185); sp.rotation.z = .035; kb.add(sp);
+  }
+  { // 마우스: 위로 볼록한 흰 몸통 + 좌우 버튼 사이 홈 · 휠 · 옆 엄지 홈, 뾰족한 쪽이 모니터를 향함
+    const ms = new THREE.Group(); ms.position.set(dx - .15, TY, dz + .17); scene.add(ms);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0xf7f7f6, roughness: .35 })); body.scale.set(.054, .034, .031); body.position.set(-.004, .003, 0); ms.add(body);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .004, 28), std({ color: 0xc9cbce, roughness: .5 })); base.scale.set(.053, 1, .0305); base.position.set(-.004, .002, 0); ms.add(base);
+    const dkm = std({ color: 0x3a3c40, roughness: .5 });
+    { const g = new THREE.Mesh(new THREE.BoxGeometry(.03, .002, .0012), dkm); g.position.set(.03, .0265, 0); g.rotation.z = -.5; ms.add(g); }                 // 버튼 사이 홈
+    { const w = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .006, 14), std({ color: 0x8d9096, roughness: .6 })); w.rotation.x = Math.PI / 2; w.position.set(.026, .0285, 0); ms.add(w); }   // 휠
+  }
   const onTop = new THREE.Group(); for (const o of scene.children.slice(iT0)) onTop.add(o); scene.add(onTop);          // 상판 위 소품(매트 · 키보드 · 마우스 · 노트)
   // 플레이스테이션 듀얼센스 컨트롤러 2개 (화이트 · 블루) — 책상 오른쪽. 실물 약 16 × 10.6 × 6.6 cm: 가운데 검은 부분에 스틱 2개, 흰 터치패드와 양옆 라이트바, 방향키 · 버튼 4개, 뒤쪽 트리거, 손잡이 2개
-  const dualSense = (col, x, z, yaw) => {
+  const dsSym = (col) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = col; g.lineWidth = 4; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(64, 14); g.lineTo(77, 36); g.lineTo(51, 36); g.closePath(); g.stroke(); g.beginPath(); g.arc(104, 64, 12, 0, 7); g.stroke();                                   // △ ○
+    g.beginPath(); g.moveTo(54, 94); g.lineTo(74, 114); g.moveTo(74, 94); g.lineTo(54, 114); g.stroke(); g.strokeRect(13, 53, 22, 22);                                                      // ✕ □
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
+  const dualSense = (P, x, z, yaw) => {      // 모양 좌표 (sx, sy): sx = 좌우, sy = 위쪽(손에서 먼 쪽). 실제 배치에서는 sy 가 -z
     const c = new THREE.Group(); c.position.set(x, TY, z); c.rotation.y = yaw; onTop.add(c);
-    const sh = std({ color: col, roughness: .42 }), bk = std({ color: 0x17181b, roughness: .3 }), bkM = std({ color: 0x232428, roughness: .75 }), clr = std({ color: 0xe9ecef, roughness: .2, transparent: true, opacity: .85 });
+    const sh = std({ color: P.shell, roughness: .45 }), mid = std({ color: P.mid, roughness: .5 }), stk = std({ color: P.stick, roughness: .7 }), btn = std({ color: P.btn, roughness: .25, transparent: P.clear, opacity: P.clear ? .9 : 1 });
+    const flat = (shape, depth, bevel) => { const g = new THREE.ExtrudeGeometry(shape, bevel ? { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * .9, bevelOffset: -bevel * .9, bevelSegments: 5, curveSegments: 14 } : { depth, bevelEnabled: false, curveSegments: 12 }); g.rotateX(-Math.PI / 2); return g; };
     const put = (geo, m, px, py, pz) => { const e = new THREE.Mesh(geo, m); e.position.set(px, py, pz); c.add(e); return e; };
-    put(new RoundedBoxGeometry(.104, .03, .058, 5, .014), sh, 0, .027, -.004);                                          // 몸통
-    put(new RoundedBoxGeometry(.15, .026, .03, 5, .012), sh, 0, .026, -.024);                                           // 위쪽 어깨
+    const half = (s2, sg) => {                                                                                         // 몸통 윤곽의 한쪽 절반 (sg = +1 오른쪽, -1 왼쪽)
+      if (sg > 0) { s2.lineTo(.05, .047); s2.quadraticCurveTo(.068, .048, .075, .038); s2.bezierCurveTo(.083, .026, .083, .008, .081, -.004); s2.bezierCurveTo(.08, -.03, .077, -.06, .063, -.063); s2.bezierCurveTo(.049, -.066, .043, -.046, .037, -.03); s2.bezierCurveTo(.03, -.014, .012, -.011, 0, -.011); }
+      else { s2.bezierCurveTo(-.012, -.011, -.03, -.014, -.037, -.03); s2.bezierCurveTo(-.043, -.046, -.049, -.066, -.063, -.063); s2.bezierCurveTo(-.077, -.06, -.08, -.03, -.081, -.004); s2.bezierCurveTo(-.083, .008, -.083, .026, -.075, .038); s2.quadraticCurveTo(-.068, .048, -.05, .047); s2.lineTo(0, .047); } };
+    { const o = new THREE.Shape(); o.moveTo(0, .047); half(o, 1); half(o, -1); put(flat(o, .016, .011), sh, 0, .013, 0); }                                           // 흰(파란) 껍데기: 양쪽 손잡이까지 한 덩어리
+    for (const sx of [-1, 1]) { const g = put(new THREE.SphereGeometry(1, 18, 12), sh, sx * .066, .018, .04); g.scale.set(.0175, .019, .027); g.rotation.y = sx * .12; }   // 손잡이 아래쪽 볼륨
+    const TOP = .0402;
+    { const m = new THREE.Shape(); m.moveTo(-.033, .008); m.lineTo(.033, .008); m.bezierCurveTo(.046, .004, .05, -.012, .052, -.03); m.bezierCurveTo(.053, -.044, .048, -.054, .043, -.05); m.bezierCurveTo(.04, -.04, .036, -.026, .03, -.018);
+      m.bezierCurveTo(.022, -.012, .01, -.0105, 0, -.0105); m.bezierCurveTo(-.01, -.0105, -.022, -.012, -.03, -.018); m.bezierCurveTo(-.036, -.026, -.04, -.04, -.043, -.05); m.bezierCurveTo(-.048, -.054, -.053, -.044, -.052, -.03); m.bezierCurveTo(-.05, -.012, -.046, .004, -.033, .008);
+      put(flat(m, .0022), mid, 0, TOP - .0012, 0); }                                                                                                               // 가운데 색이 다른 부분 (스틱 주변에서 손잡이 안쪽으로 이어짐)
+    { const t = new THREE.Shape(); t.moveTo(-.031, .0445); t.lineTo(.031, .0445); t.quadraticCurveTo(.036, .0445, .0352, .04); t.lineTo(.029, .014); t.quadraticCurveTo(.028, .0095, .023, .0095); t.lineTo(-.023, .0095); t.quadraticCurveTo(-.028, .0095, -.029, .014); t.lineTo(-.0352, .04); t.quadraticCurveTo(-.036, .0445, -.031, .0445);
+      put(flat(t, .0026), std({ color: P.pad, roughness: .55 }), 0, TOP - .0008, 0); }                                                                             // 넓은 터치패드
     for (const sx of [-1, 1]) {
-      const g = put(new RoundedBoxGeometry(.04, .034, .088, 6, .017), sh, sx * .06, .02, .03); g.rotation.y = sx * .2; g.rotation.x = .14;      // 손잡이
-      put(new RoundedBoxGeometry(.03, .016, .022, 4, .007), bk, sx * .056, .03, -.043);                                 // L2 · R2 트리거
-      put(new RoundedBoxGeometry(.034, .008, .012, 3, .004), bk, sx * .056, .04, -.036);                                // L1 · R1
-      const st = put(new THREE.CylinderGeometry(.0095, .011, .012, 20), bkM, sx * .024, .047, .016); put(new THREE.CylinderGeometry(.0105, .0105, .003, 20), bk, sx * .024, .0545, .016);   // 아날로그 스틱
-      put(new THREE.BoxGeometry(.0018, .0035, .03), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }), sx * .0305, .0425, -.012);      // 터치패드 옆 라이트바
-      put(new THREE.CylinderGeometry(.0028, .0028, .003, 10), sh, sx * .036, .0425, -.024);                             // 크리에이트 · 옵션 버튼
+      const lb = put(new THREE.BoxGeometry(.0016, .0022, .031), new THREE.MeshBasicMaterial({ color: P.light }), sx * .0338, TOP + .0008, -.027); lb.rotation.y = -sx * .2;   // 터치패드 옆 라이트바
+      put(new THREE.CylinderGeometry(.0125, .0135, .004, 24), mid, sx * .0265, TOP + .002, .0095); put(new THREE.CylinderGeometry(.0092, .0105, .007, 24), stk, sx * .0265, TOP + .0075, .0095);   // 스틱 받침 · 기둥
+      put(new THREE.CylinderGeometry(.0112, .0112, .003, 24), stk, sx * .0265, TOP + .0125, .0095); put(new THREE.TorusGeometry(.0098, .0012, 6, 24), stk, sx * .0265, TOP + .014, .0095).rotation.x = Math.PI / 2;   // 스틱 머리 (가장자리 테)
+      { const e = put(new RoundedBoxGeometry(.004, .003, .009, 2, .0015), btn, sx * .041, TOP + .0005, -.036); e.rotation.y = -sx * .25; }                         // 크리에이트 · 옵션
+      put(new RoundedBoxGeometry(.036, .012, .016, 3, .005), P.clear ? std({ color: 0x17181b, roughness: .35 }) : mid, sx * .054, .031, -.047);                     // L1 · R1
+      put(new RoundedBoxGeometry(.03, .016, .014, 3, .005), P.clear ? std({ color: 0x17181b, roughness: .35 }) : mid, sx * .054, .02, -.05);                        // L2 · R2
     }
-    put(new RoundedBoxGeometry(.084, .02, .05, 4, .009), bk, 0, .034, .012);                                            // 가운데 검은 부분
-    put(new RoundedBoxGeometry(.058, .006, .032, 3, .003), sh, 0, .0415, -.012);                                        // 터치패드
-    put(new THREE.CylinderGeometry(.005, .005, .003, 14), bk, 0, .0455, .03); put(new THREE.BoxGeometry(.012, .003, .004), bk, 0, .045, .04);   // PS 버튼 · 마이크 버튼
     for (const [ax, az] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {                                                        // 방향키(왼쪽) · 도형 버튼(오른쪽)
-      put(new RoundedBoxGeometry(ax ? .009 : .007, .004, ax ? .007 : .009, 2, .002), clr, -.052 + ax * .0095, .0425, -.006 + az * .0095);
-      put(new THREE.CylinderGeometry(.0048, .0048, .004, 14), clr, .052 + ax * .0105, .0425, -.006 + az * .0105);
+      put(new RoundedBoxGeometry(ax ? .0085 : .0068, .003, ax ? .0068 : .0085, 2, .0015), btn, -.0525 + ax * .0092, TOP + .0008, -.02 + az * .0092);
+      put(new THREE.CylinderGeometry(.0056, .0056, .0032, 20), btn, .0525 + ax * .0118, TOP + .0008, -.02 + az * .0118);
     }
-    put(new RoundedBoxGeometry(.03, .005, .006, 2, .002), bk, 0, .02, -.04);                                            // USB-C 단자 쪽
+    { const sy = put(new THREE.PlaneGeometry(.0375, .0375), new THREE.MeshBasicMaterial({ map: dsSym(P.sym), transparent: true, depthWrite: false }), .0525, TOP + .0027, -.02); sy.rotation.x = -Math.PI / 2; }   // △○✕□
+    put(new THREE.CylinderGeometry(.0042, .0042, .002, 16), P.clear ? std({ color: 0x0c0d0f, roughness: .2 }) : stk, 0, TOP + .0012, .012); put(new RoundedBoxGeometry(.008, .002, .0025, 2, .001), P.clear ? std({ color: 0x0c0d0f, roughness: .2 }) : stk, 0, TOP + .0012, .0215);   // PS 버튼 · 마이크 버튼
+    for (let k = -2; k <= 2; k++) put(new THREE.CylinderGeometry(.0006, .0006, .0012, 6), std({ color: 0x0c0d0f }), k * .0028, TOP + .0012, .0015);                 // 스피커 구멍
     return c;
   };
-  dualSense(0xf4f5f7, dx - .12, dz + .36, -Math.PI / 2 + .25); dualSense(0x3f6fd1, dx - .02, dz + .5, -Math.PI / 2 - .3);   // 손잡이가 의자 쪽을 향하게
+  dualSense({ shell: 0xf4f5f7, mid: 0x17181b, stick: 0x1f2023, btn: 0xf9f9f9, clear: true, pad: 0xf4f5f7, light: 0x3d6dff, sym: '#8e949c' }, dx - .12, dz + .36, -Math.PI / 2 + .25);   // 화이트
+  dualSense({ shell: 0x1f3fc9, mid: 0x1934a8, stick: 0x2c50d6, btn: 0x2445cf, clear: false, pad: 0x2a4cd4, light: 0x6f95ff, sym: '#e9eeff' }, dx - .02, dz + .5, -Math.PI / 2 - .3);        // 코발트 블루
   const tablet = box(.012, .19, .26, dx + .19, SY + .095, dz - .43, dgray); tablet.rotation.z = .3;                       // 태블릿
   const scrTex = new THREE.TextureLoader().load('assets/desktop.jpg'); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.repeat.set(.917, 1); scrTex.offset.set(.0415, 0);   // 사용자가 준 바탕화면(16:9)을 화면 비율에 맞춰 좌우만 살짝 잘라 씀
   const silver = std({ color: 0xc9ccd0, roughness: .3, metalness: .6 });
