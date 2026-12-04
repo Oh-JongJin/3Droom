@@ -1566,10 +1566,15 @@ const wardB = { groups: [], doors: [] };
     const rail = (y) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, iw, 12), M.inox); r.rotation.z = Math.PI / 2; r.position.set(0, y, zi); g.add(r); };
     const hang = (y, maxLen, n, sd) => { rail(y); for (let i = 0; i < n; i++) { const x = -iw / 2 + .05 + i * (iw - .1) / (n - 1), k = (i * 7 + sd * 3) % 11, len = Math.min(maxLen, [.62, .7, .95, .58, 1.0, .66, .74, .6, .98, .68, .64][k]), c = cols[(k + sd) % 11];
         bx(.008, .012, .4, x, y - .045, zi, std({ color: 0xcfc9bd, roughness: .5 })); soft(.034 + (k % 3) * .008, .09, .42, x, y - .09, zi, c, .016); soft(.03 + (k % 3) * .008, len, .36 + (k % 2) * .04, x, y - .12 - len / 2, zi, c, .014); } };
-    let doorY0 = y0 + .004;                                                                                                       // 문 아래 끝 (서랍옷장은 서랍 위부터)
+    const extra = []; let doorY0 = y0 + .004;                                                                                                       // 문 아래 끝 (서랍옷장은 서랍 위부터)
     if (kind === 'hang2') { hang(Hh - p - .07, .74, 9, seed); hang(.84 + y0, .64, 8, seed + 2); bx(iw, p, di, 0, .86 + y0 + .05, zi, body); }
     if (kind === 'drawer') { const dh = (Hh - 1.09 - p * 2 - y0) / 3, yb = y0 + p; hang(Hh - p - .07, .86, 9, seed); bx(iw, p, di, 0, yb + dh * 3 + p / 2, zi, body);
-      for (let i = 0; i < 3; i++) { bx(W - .006, dh - .006, dt, 0, yb + dh * i + dh / 2 - .008, D / 2 - dt / 2, front); bx(W - .006, .006, dt + .004, 0, yb + dh * (i + 1) - .011, D / 2 - dt / 2, std({ color: 0xc9c9c5, roughness: .5 })); }   // 서랍 3단 (위쪽 홈 손잡이)
+      for (let i = 0; i < 3; i++) {                                                                                               // 서랍 3단: 옷장을 열면 함께 나옴 (맨 아래는 끝까지, 가운데 2/3, 맨 위 1/3)
+        const dr = new THREE.Group(); dr.position.set(0, yb + dh * i, 0); g.add(dr); const bh = dh - .07, bd = D - dt - .06, bw = iw - .03, zc = D / 2 - dt - bd / 2;
+        box(W - .006, dh - .006, dt, 0, dh / 2 - .008, D / 2 - dt / 2, front, dr); box(W - .006, .006, dt + .004, 0, dh - .011, D / 2 - dt / 2, std({ color: 0xc9c9c5, roughness: .5 }), dr);   // 앞판 + 위쪽 홈 손잡이
+        box(bw, .008, bd, 0, .02, zc, back, dr); box(bw, bh, .01, 0, .02 + bh / 2, zc - bd / 2, body, dr); for (const sx of [-1, 1]) box(.012, bh, bd, sx * (bw / 2 - .006), .02 + bh / 2, zc, body, dr);   // 서랍 통
+        [[0xe8e4da, 0x8a9aa8, 0x2f3640], [0x6f8fb0, 0xf2efe6, 0xc9b8a0], [0x4a5a6a, 0xd7cfc2, 0x9b6f5a]][i].forEach((c, k) => { for (const zz of [-1, 1]) { const m = new THREE.Mesh(new RoundedBoxGeometry(bw / 3 - .03, bh * .62, bd / 2 - .04, 3, .02), std({ color: c, roughness: 1 })); m.position.set((k - 1) * bw / 3, .03 + bh * .31, zc + zz * bd / 4); dr.add(m); } });   // 개어 넣은 옷
+        extra.push({ slide: dr, dist: (bd - .02) * [1, 2 / 3, 1 / 3][i] }); }
       doorY0 = yb + dh * 3 - .006; }
     if (kind === 'mirror') { hang(Hh - p - .07, .92, 8, seed); bx(iw, p, di, 0, .71 + y0 + p, zi, body);
       [[0xe8e2d4, .16], [0x8a9aa8, .14], [0xd9c7a8, .15], [0xf2efe6, .13]].reduce((y, [c, hh]) => { soft(iw - .08, hh, di - .1, 0, y + hh / 2, zi, c, .05); return y + hh + .004; }, y0 + p + .005); }   // 아래 칸: 개어 쌓은 이불
@@ -1578,6 +1583,7 @@ const wardB = { groups: [], doors: [] };
       box(dw, dh2, dt, -sx * W / 4, doorY0 + dh2 / 2, dt / 2, front, pivot);
       if (kind === 'mirror' && sx > 0) { box(.2, 1.5, .004, -sx * W / 4, .22 + .75, dt + .002, mirrorM, pivot); box(.212, 1.512, .003, -sx * W / 4, .22 + .75, dt + .0005, std({ color: 0xd8d8d4, roughness: .4 }), pivot); }   // 전신거울
       parts.push({ pivot, angle: sx * 1.7 }); }
+    parts.push(...extra);
     const e = { parts, open: false, t: 0, locked: true, label: '옷장', hl: [], aim: .5, x: cx - D / 2, y: 1.4, z: cz }; doors.push(e); wardB.doors.push(e);
     return g;
   };
@@ -2162,7 +2168,7 @@ function frame(now) {
   for (const d of doors) {
     if (d.seat || d.action) continue;
     const target = d.open ? 1 : 0;
-    if (d.t !== target) { d.t += Math.sign(target - d.t) * Math.min(Math.abs(target - d.t), dt * 2.5); if (d.parts) for (const q of d.parts) q.pivot.rotation.y = q.angle * d.t; else d.pivot.rotation.y = d.openAngle * d.t;
+    if (d.t !== target) { d.t += Math.sign(target - d.t) * Math.min(Math.abs(target - d.t), dt * 2.5); if (d.parts) for (const q of d.parts) { if (q.slide) q.slide.position.z = q.dist * d.t; else q.pivot.rotation.y = q.angle * d.t; } else d.pivot.rotation.y = d.openAngle * d.t;
       shadowDirty(d.x, d.z, d.t === target ? 7.5 : 3.2); }   // 움직이는 동안은 가까운 전등만, 다 움직이면 닿는 전등 전부 그림자 갱신
   }
 
