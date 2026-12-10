@@ -760,10 +760,6 @@ addSofa(2.995, .1 + .02 + .49, 0, 2, 1.8);   // 거실 위쪽(북쪽) 벽, 창�
 {
   const walnut = std({ color: 0x6e4330, roughness: .55 }), wdark = std({ color: 0x3e2418, roughness: .7 });
   const white = std({ color: 0xf3f1ec, roughness: .6 }), terra = std({ color: 0xb5633f, roughness: .8 }), leaf = std({ color: 0x4f7a3f, roughness: .9 });
-  // 러그 (2.3 × 2.0 m)
-  const rugTex = makeTex(128, .12, (g, s) => { g.fillStyle = '#84766b'; g.fillRect(0, 0, s, s);
-    for (let y = 0; y < s; y += 8) for (let x = 0; x < s; x += 8) { g.fillStyle = (x + y) / 8 % 2 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.12)'; g.fillRect(x, y, 8, 8); } });
-  const rug = new THREE.Mesh(boxGeo(2.3, .012, 2.0), std({ map: rugTex, roughness: 1 })); rug.position.set(2.95, .006, 2.05); scene.add(rug);
   // ── 식물: 화분(테두리·흙) + 줄기 + 잎을 하나씩 달아 만든다
   const leafGeo = new THREE.SphereGeometry(1, 8, 6); leafGeo.scale(.42, .06, 1); leafGeo.translate(0, 0, 1);
   const greens = [0x4f7a3f, 0x3f6a35, 0x6a9450, 0x587f48].map(c => std({ color: c, roughness: .8 }));
