@@ -19,7 +19,7 @@
   #whereWrap { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }   /* PC: 방 크기 버튼이 위치 표시 아래 / 휴대폰: 오른쪽 */
   @media (pointer:coarse) { #whereWrap { flex-direction:row; align-items:center; } }
   #dims { padding:8px 12px; font-weight:600; white-space:nowrap; }
-  #online { padding:9px 12px; font-weight:600; font-size:13px; white-space:nowrap; }
+  #online { align-self:center; padding:0 2px; font-weight:600; font-size:12px; white-space:nowrap; pointer-events:none; text-shadow:0 0 4px #fff, 0 0 2px #fff; }   /* 배경 없는 글자만 */
   body.dims #dims { background:var(--ink); color:#fff; }
   #where { padding:8px 14px; font-weight:700; font-size:16px; }
   #where small { display:block; font-weight:400; font-size:11px; opacity:.7; }
@@ -106,13 +106,13 @@
     <button id="dims" class="panel" style="display:none" title="조감도에 방 크기 표시">📐 방 크기 보기</button>
   </div>
   <div id="rooms" class="panel"></div>
-  <div id="online" class="panel" style="display:none" title="지금 접속해 있는 사람 수"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
   <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
   <button id="helpBtn" class="panel" title="조작법 안내 다시 보기" aria-label="조작법 안내 다시 보기">❓</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
+  <span id="online" style="display:none" title="지금 접속해 있는 사람 수"></span>
 </div>
 <div id="tags"></div>
 <div id="pcard" class="panel"></div>
