@@ -19,6 +19,7 @@
   #whereWrap { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }   /* PC: 방 크기 버튼이 위치 표시 아래 / 휴대폰: 오른쪽 */
   @media (pointer:coarse) { #whereWrap { flex-direction:row; align-items:center; } }
   #dims { padding:8px 12px; font-weight:600; white-space:nowrap; }
+  #online { padding:9px 12px; font-weight:600; font-size:13px; white-space:nowrap; }
   body.dims #dims { background:var(--ink); color:#fff; }
   #where { padding:8px 14px; font-weight:700; font-size:16px; }
   #where small { display:block; font-weight:400; font-size:11px; opacity:.7; }
@@ -105,6 +106,7 @@
     <button id="dims" class="panel" style="display:none" title="조감도에 방 크기 표시">📐 방 크기 보기</button>
   </div>
   <div id="rooms" class="panel"></div>
+  <div id="online" class="panel" style="display:none" title="지금 접속해 있는 사람 수"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
   <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
@@ -2289,7 +2291,27 @@ checkUpdate();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 addEventListener('pageshow', (e) => { if (e.persisted) checkUpdate(); });
 
-window.__house = { quality, MOBILE, shadowLights, leaks, renderer, scene, checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
+/* ───────────── 현재 접속자 수 (Firebase Realtime Database): 페이지를 열면 presence/ 아래에 시각 하나를 써 두고, 연결이 끊기면 서버가 자동으로 지운다.
+   이름 · 위치 같은 정보는 보내지 않고 개수만 센다. 서비스에 문제가 있어도 집 둘러보기에는 영향이 없도록 따로 불러온다 ───────────── */
+const FIREBASE = { apiKey: 'AIzaSyA6vTHAS3LUscGEilqPXglDX7APoZ1Hwkg', authDomain: 'house3d-42517.firebaseapp.com', databaseURL: 'https://house3d-42517-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'house3d-42517', appId: '1:667068478059:web:8588f8986fd192ae3b772e' };
+const online = { n: 0, err: null };
+(async () => {
+  try {
+    const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [{ initializeApp }, { getDatabase, ref, push, set, onValue, onDisconnect, serverTimestamp }] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-database.js')]);
+    const db = getDatabase(initializeApp(FIREBASE)), all = ref(db, 'presence'), me = push(all); let offset = 0, snap = null;
+    const show = () => { if (!snap) return; const now = Date.now() + offset; let n = 0; snap.forEach((c) => { if (now - c.val() < 10 * 60000) n++; });   // 10분 넘게 갱신이 없는 항목은 끊긴 것으로 봄
+      online.n = n; $('online').textContent = `👥 ${Math.max(1, n)}명`; $('online').style.display = ''; };
+    const beat = () => set(me, serverTimestamp()).catch((e) => { online.err = String(e); });
+    onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset = s.val() || 0; });
+    onValue(ref(db, '.info/connected'), (s) => { if (s.val()) { onDisconnect(me).remove(); beat(); } });           // 연결(재연결)될 때마다 내 자리를 다시 등록
+    onValue(all, (s) => { snap = s; show(); }, (e) => { online.err = String(e); });
+    setInterval(() => { beat(); show(); }, 4 * 60000);
+  } catch (e) { online.err = String(e); }
+})();
+
+window.__house = { online, quality, MOBILE, shadowLights, leaks, renderer, scene, checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
 </script>
 </body>
 </html>
