@@ -674,13 +674,43 @@ blockCollider(6.1, 1.3, 8.1, 1.85);
   blockCollider(wx, tz - .2, wx + .7, tz + .2);
   box(.03, .1, .13, 7.62, .78, 7.06, chrome);                                                       // 휴지걸이 (안쪽 벽)
   // 샤워기 (왼쪽 벽): 슬라이드 바 + 헤드 + 호스 + 수전 + 샤워볼
-  const shz = 5.0;
-  bar(1.05, ex - .05, 1.42, shz, 'y', .011); for (const y of [.92, 1.92]) bar(.05, ex - .025, y, shz, 'x', .009);
-  { const h = new THREE.Mesh(new THREE.CylinderGeometry(.05, .035, .03, 16), chrome); h.position.set(ex - .2, 1.93, shz); h.rotation.z = -.9; scene.add(h);
-    const a = bar(.2, ex - .12, 1.99, shz, 'x', .012); a.rotation.z = Math.PI / 2 - .5; }
-  bar(1.0, ex - .035, 1.38, shz + .05, 'y', .007, std({ color: 0xb8bcc0, roughness: .4, metalness: .5 }));
-  box(.07, .06, .2, ex - .045, .88, shz, chrome); bar(.1, ex - .1, .88, shz + .12, 'x', .009); bar(.13, ex - .1, .86, shz - .08, 'x', .011);
-  { const sp = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 10), std({ color: 0xb9bcc2, roughness: 1 })); sp.position.set(ex - .1, 1.6, shz - .07); scene.add(sp); }
+  const shz = 5.0, chr2 = std({ color: 0xe9ecef, roughness: .22, metalness: .5 }), dkc = std({ color: 0x2a2c30, roughness: .5 });
+  { const X = ex, put = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); scene.add(e); return e; };
+    const cx_ = (r, len, x, y, z, m = chr2, seg = 18) => { const e = put(new THREE.CylinderGeometry(r, r, len, seg), m, x, y, z); e.rotation.z = Math.PI / 2; return e; };   // x축 방향 원통
+    const cz_ = (r, len, x, y, z, m = chr2, seg = 18) => { const e = put(new THREE.CylinderGeometry(r, r, len, seg), m, x, y, z); e.rotation.x = Math.PI / 2; return e; };   // z축 방향 원통
+    // 벽붙이 샤워 수전(바 타입): 가로 몸통 + 양 끝 손잡이(온도 · 수량) + 벽 연결 다리와 둥근 마감판 + 아래 호스 연결구
+    const my = .98, mx2 = X - .075;
+    cz_(.024, .2, mx2, my, shz); for (const k of [-1, 1]) { cz_(.03, .05, mx2, my, shz + k * .125); cz_(.031, .006, mx2, my, shz + k * .152, dkc); for (let q = 0; q < 8; q++) { const r = put(new THREE.BoxGeometry(.004, .004, .044), chr2, mx2 + Math.cos(q * Math.PI / 4) * .03, my + Math.sin(q * Math.PI / 4) * .03, shz + k * .125); r.rotation.z = q * Math.PI / 4; }
+      cx_(.014, .06, X - .035, my, shz + k * .075); cx_(.032, .008, X - .006, my, shz + k * .075); }
+    put(new THREE.BoxGeometry(.004, .012, .05), dkc, mx2 - .0245, my, shz);                                                          // 앞면 표시
+    put(new THREE.CylinderGeometry(.012, .014, .03, 14), chr2, mx2, my - .035, shz);                                                    // 호스 연결 너트
+    // 슬라이드 바: 세로 봉 + 위아래 벽 고정대 + 높이 조절 거치대
+    const bx_ = X - .055, by0 = 1.02, by1 = 2.0;
+    put(new THREE.CylinderGeometry(.011, .011, by1 - by0, 16), chr2, bx_, (by0 + by1) / 2, shz + .16);
+    for (const y of [by0 + .02, by1 - .02]) { cx_(.012, .05, X - .03, y, shz + .16); cx_(.024, .008, X - .006, y, shz + .16); put(new THREE.SphereGeometry(.015, 12, 10), chr2, bx_, y, shz + .16); }
+    const hy = 1.78; put(new RoundedBoxGeometry(.04, .05, .04, 3, .01), chr2, bx_, hy, shz + .16); cx_(.016, .05, bx_ - .04, hy, shz + .16); cx_(.012, .012, bx_ - .03, hy, shz + .185, dkc);   // 거치대 + 조임 손잡이
+    // 샤워 헤드(핸드형): 손잡이 + 둥근 헤드 + 물구멍 면, 거치대에 비스듬히 꽂힘
+    const hs = new THREE.Group(); hs.position.set(bx_ - .06, hy, shz + .16); hs.rotation.z = .55; scene.add(hs);
+    { const add = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); hs.add(e); return e; };
+      add(new THREE.CylinderGeometry(.013, .011, .17, 14), chr2, 0, -.02, 0); add(new THREE.CylinderGeometry(.015, .013, .025, 14), chr2, 0, -.115, 0);     // 손잡이 + 호스 연결부
+      const hd = new THREE.Group(); hd.position.set(-.012, .09, 0); hd.rotation.z = 1.15; hs.add(hd);
+      const a2 = (geo, m, y) => { const e = new THREE.Mesh(geo, m); e.position.y = y; hd.add(e); return e; };
+      a2(new THREE.CylinderGeometry(.052, .03, .022, 28), chr2, 0); a2(new THREE.CylinderGeometry(.054, .052, .008, 28), chr2, .014);
+      const face = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#d9dcdf'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#5a5e63';
+        for (const [n, r] of [[1, 0], [8, 16], [14, 30], [20, 44], [26, 56]]) for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2; g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2.2, 0, 7); g.fill(); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return std({ map: t, roughness: .4, metalness: .2 }); })();
+      const fc = a2(new THREE.CircleGeometry(.048, 28), face, .0185); fc.rotation.x = -Math.PI / 2; }
+    // 호스: 수전 아래에서 늘어졌다가 샤워 헤드 손잡이 끝으로 올라감 (주름진 금속 호스)
+    { const hb = new THREE.Vector3(0, -.13, 0).applyEuler(hs.rotation).add(hs.position);
+      const curve = new THREE.CatmullRomCurve3([[mx2, my - .05, shz], [mx2 - .005, .72, shz + .01], [mx2 - .03, .5, shz + .06], [mx2 - .05, .46, shz + .14], [mx2 - .06, .62, shz + .2], [hb.x - .02, 1.2, shz + .2], [hb.x - .01, hb.y - .12, shz + .17], [hb.x, hb.y, hb.z]].map(p => new THREE.Vector3(...p)));
+      const hoseT = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext('2d'); for (let y = 0; y < 64; y += 4) { g.fillStyle = y % 8 ? '#d9dcdf' : '#9a9da2'; g.fillRect(0, y, 8, 4); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 1); t.rotation = Math.PI / 2; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      put(new THREE.TubeGeometry(curve, 80, .0075, 8), std({ map: hoseT, roughness: .3, metalness: .7 }), 0, 0, 0); }
+    // 코너 선반(샴푸 · 바디워시) + 걸어 둔 샤워볼
+    { const sy = 1.22, sz2 = shz - .32; put(new THREE.BoxGeometry(.11, .006, .26), std({ color: 0xcfd3d6, roughness: .25, metalness: .7 }), X - .06, sy, sz2); for (const k of [-1, 1]) cz_(.004, .26, X - .06 + k * .05, sy + .03, sz2); cx_(.004, .1, X - .06, sy + .03, sz2 - .13); cx_(.004, .1, X - .06, sy + .03, sz2 + .13);
+      put(new RoundedBoxGeometry(.06, .17, .05, 3, .015), std({ color: 0xf2f2ef, roughness: .35 }), X - .06, sy + .09, sz2 - .07); put(new THREE.CylinderGeometry(.01, .01, .03, 10), dkc, X - .06, sy + .19, sz2 - .07);
+      put(new RoundedBoxGeometry(.055, .15, .045, 3, .015), std({ color: 0x4f8f7a, roughness: .35 }), X - .06, sy + .08, sz2 + .02); put(new THREE.CylinderGeometry(.01, .01, .03, 10), std({ color: 0xf2f2ef }), X - .06, sy + .17, sz2 + .02); }
+    cx_(.006, .05, X - .03, 1.66, shz - .1); put(new THREE.SphereGeometry(.07, 14, 10), std({ color: 0xb9bcc2, roughness: 1 }), X - .1, 1.58, shz - .1); put(new THREE.CylinderGeometry(.002, .002, .09, 6), std({ color: 0xf2f2ef }), X - .055, 1.62, shz - .1);
+  }
   { const d = new THREE.Mesh(new THREE.CircleGeometry(.05, 16), chrome); d.rotation.x = -Math.PI / 2; d.position.set(8.25, .004, 5.3); scene.add(d); }   // 바닥 배수구
 }
 // 세탁실: 안쪽 벽에 가스보일러, 그 앞에 삼성 비스포크 그랑데 AI 세탁기 WF21CB6650BW(21 kg, 686 × 984 × 796 mm) 위에 건조기 DV17CB6600BW(17 kg, 686 × 984 × 840 mm)를 직렬 설치 — 전체 높이 1,968 mm
