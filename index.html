@@ -20,6 +20,7 @@
   @media (pointer:coarse) { #whereWrap { flex-direction:row; align-items:center; } }
   #dims { padding:8px 12px; font-weight:600; white-space:nowrap; }
   #online { align-self:center; padding:0 2px; font-weight:600; font-size:12px; white-space:nowrap; pointer-events:none; text-shadow:0 0 4px #fff, 0 0 2px #fff; }   /* 배경 없는 글자만 */
+  @media (pointer:coarse) { #online { position:fixed; top:24px; right:16px; font-size:13px; } }   /* 휴대폰: 버튼 줄과 상관없이 화면 오른쪽 위 구석에 고정 */
   body.dims #dims { background:var(--ink); color:#fff; }
   #where { padding:8px 14px; font-weight:700; font-size:16px; }
   #where small { display:block; font-weight:400; font-size:11px; opacity:.7; }
