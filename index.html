@@ -1250,13 +1250,13 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
     for (let i = 0; i < n - 1; i++) { rim(i * k, (i + 1) * k); rim((i + 1) * k + k - 1, i * k + k - 1); } for (let j = 0; j < k - 1; j++) { rim(j + 1, j); rim((n - 1) * k + j, (n - 1) * k + j + 1); }
     g.add(meshOf([...up, ...dn], [...uv, ...uv], idx, cloth)); shadowDirty();
   }).catch(() => {});
-  // 베개 2개 (커버 50 × 70 cm): 모서리가 뾰족하고 가운데가 부푼 모양, 헤드보드에 비스듬히 기댐
-  for (const [pz, tilt, yaw, sd] of [[-.365, .66, .05, 3], [.365, .6, -.04, 17]]) {
+  // 베개 2개 (커버 50 × 70 cm): 모서리가 뾰족하고 가운데가 도톰하게 부푼 모양, 침대 위에 눕혀 둠
+  for (const [pz, tilt, yaw, sd] of [[-.368, .05, .04, 3], [.366, .03, -.03, 17]]) {
     const n = 34, k = 44, hx2 = .245, hz2 = .345, up = [], dn = [], uv = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = -1 + 2 * i / (n - 1), b = -1 + 2 * j / (k - 1), x = hx2 * a * (1 - .075 * (1 - b * b)), z = hz2 * b * (1 - .06 * (1 - a * a)), q = Math.pow(Math.max(0, (1 - a * a) * (1 - b * b)), .42);
-      const wr = Math.min(1, q * 2.2) * (.009 * vn(a * 3 + sd, b * 4) + .006 * vn(a * 7 + sd, b * 9)) , t = .002 + .082 * q * (1 + .1 * vn(a * 1.6 + sd, b * 1.6)) + wr; up.push(x, t, z); dn.push(x, -t * .72, z); uv.push(x / .4 + sd, (z + sd * .01) / STR); }
+      const wr = Math.min(1, q * 2.2) * (.009 * vn(a * 3 + sd, b * 4) + .006 * vn(a * 7 + sd, b * 9)) , t = .002 + .108 * q * (1 + .1 * vn(a * 1.6 + sd, b * 1.6)) + wr; const sag = .04 * Math.pow(1 - Math.min(1, q), 1.5); up.push(x, t - sag, z); dn.push(x, Math.max(-t * .5 - sag, -.052), z); uv.push(x / .4 + sd, (z + sd * .01) / STR); }
     const idx = gridIdx(n, k, true), off = n * k; gridIdx(n, k, false).forEach((v) => idx.push(v + off));
-    const m = meshOf([...up, ...dn], [...uv, ...uv], idx, cloth); m.rotation.set(0, yaw, tilt); m.position.set(.79, FH + .26 + .045 + Math.sin(tilt) * .235, pz); g.add(m);
+    const m = meshOf([...up, ...dn], [...uv, ...uv], idx, cloth); m.rotation.set(0, yaw, tilt); m.position.set(.75, FH + .266 + .05, pz); g.add(m);
   }
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
