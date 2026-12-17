@@ -65,7 +65,7 @@
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
-  #uiToggle, #night, #lights, #tagsBtn { padding:9px 12px; font-weight:600; }
+  #uiToggle, #night, #lights, #tagsBtn, #view3 { padding:9px 12px; font-weight:600; }
   body.tags #tagsBtn { background:var(--ink); color:#fff; }
   #tags { position:fixed; inset:0; pointer-events:none; display:none; }
   body.tags #tags { display:block; }
@@ -117,6 +117,7 @@
   </div>
   <div id="rooms" class="panel"></div>
   <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
+  <button id="view3" class="panel" title="1인칭/3인칭 전환 (단축키 C)">🧍 3인칭</button>
   <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
   <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
@@ -156,7 +157,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>C</kbd> 1인칭/3인칭 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <label id="skipWrap"><input type="checkbox" id="skipHelp"><span class="sw"></span>다시 보지 않기</label>
@@ -219,6 +220,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0xcfc8ba, 1.5); scene.add(hemi)
 // 실제로 비치는 거울: 거울이 화면에 들어올 때만, 두 프레임에 한 번, 벽 너머에 있을 때는 건너뛰고 장면을 한 번 더 그린다
 function makeMirror(geo, tw, th) {
   const m = new Reflector(geo, { textureWidth: MOBILE ? tw / 2 : tw, textureHeight: MOBILE ? th / 2 : th, color: 0x8f9396, clipBias: .003 });
+  m.camera.layers.enable(1);      // 거울에는 내 캐릭터(레이어 1)도 비침
   const draw = m.onBeforeRender, wp = new THREE.Vector3(); let n = 0, drawn = false;
   m.onBeforeRender = function (...a) { if (n++ % 2) return; 
     if (mode === 'walk') { m.getWorldPosition(wp); if (wallBetween(player.x, player.z, wp.x, wp.z)) return; }
@@ -1984,6 +1986,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyR' && !e.repeat && mode === 'walk') nearSwap()?.action();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
+  if (e.code === 'KeyC' && !e.repeat && !e.metaKey && !e.ctrlKey) toggleView3();
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
   if (e.code === 'KeyH' && !e.repeat) toggleUI();
   if (e.code === 'KeyN' && !e.repeat) toggleNight();
@@ -2136,7 +2139,8 @@ function buildBolt(from, to) {
     mesh.geometry.setDrawRange(0, n * 6); mesh.geometry.attributes.position.needsUpdate = true;
   }
 }
-function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
+function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; if (wand.out && view3.on) toggleView3();   // 지팡이는 1인칭 전용
+  $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
 function castSpell(kind) { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; if (kind) wand.kind = kind; wand.cast = 0; wand.fire = .2; wand.cd = wand.kind === 'green' ? 1.9 : 2.2;
   wandTip.material.color.set(wand.kind === 'green' ? 0x55ff7a : 0xffffff); }
 function spellHit(p) {
@@ -2272,6 +2276,7 @@ function frame(now) {
     player.gy = (player.gy ?? 0) + ((env.groundY?.(player.x, player.z) ?? 0) - (player.gy ?? 0)) * Math.min(1, dt * 10);
     walkCam.position.set(player.x, player.eye + player.gy, player.z);
     walkCam.rotation.set(player.pitch, player.yaw, 0);
+    updateAvatar(dt); if (view3.on || view3.d > .02) placeView3(dt); else walkCam.layers.disable(1);
 
     const d = nearDoor(), sw = nearSwap(), touch = matchMedia('(pointer:coarse)').matches;
     ui('door', 'display', d && touch ? 'block' : 'none'); ui('swap', 'display', sw && touch ? 'block' : 'none'); ui('hint', 'opacity', (d || sw) && !touch ? '1' : '0');
@@ -2286,7 +2291,7 @@ function frame(now) {
   } else {
     ui('door', 'display', 'none'); ui('swap', 'display', 'none'); ui('hint', 'opacity', '0');
     if (hlPrev) { setHL(hlPrev, 0); hlPrev = null; }
-    updateWand(dt, now); orbit.update(); renderer.render(scene, orbitCam); updateTags(orbitCam);
+    updateWand(dt, now); orbit.update(); updateAvatar(dt); renderer.render(scene, orbitCam); updateTags(orbitCam);
   }
 
   const r = mode === 'walk' ? roomAt(player.x, player.z) : null, id = mode === 'orbit' ? 'orbit' : (r?.id ?? 'stair');
@@ -2352,6 +2357,101 @@ function updateLeaks() {
     k.m.visible = o > .003; k.m.material.opacity = o;
   }
 }
+/* ───────────── 내 캐릭터 + 3인칭 시점 ─────────────
+   키 약 168 cm(눈높이 1.55 m에 맞춤). 레이어 1에 두어 1인칭 화면에서는 안 보이고 거울 · 조감도 · 3인칭에서만 보인다. 걷기 · 앉기 · 고개 움직임 */
+const view3 = { on: false, d: 0 };
+const avatar = (() => {
+  const root = new THREE.Group(), m = (c, r = .85) => std({ color: c, roughness: r });
+  const skin = m(0xf0c9a8, .65), hair = m(0x2b211d, .55), top = m(0xe9e2d2, .95), topD = m(0xd8cfbb, .95), pants = m(0x4a5d78, .95), shoe = m(0xf4f4f2, .6), sole = m(0xc9c4ba, .8), dark = m(0x231c1a, .4), lip = m(0xc9807a, .6), white = m(0xffffff, .3);
+  const G = (par, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); par.add(g); return g; };
+  const put = (par, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const e = new THREE.Mesh(geo, mat); e.position.set(x, y, z); e.scale.set(sx, sy, sz); par.add(e); return e; };
+  const lathe = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 28), sph = (r, a = 24, b = 18) => new THREE.SphereGeometry(r, a, b);
+  // 몸통: 후드 티 (골반 높이 .9 m 기준) — 앞쪽이 -z
+  const body = G(root, 0, .9, 0);
+  put(body, lathe([[.001, -.075], [.09, -.07], [.136, -.04], [.138, .03]]), pants, 0, 0, 0, 1, 1, .72);                                              // 골반
+  put(body, lathe([[.15, -.035], [.162, -.03], [.165, .01], [.158, .05], [.15, .16], [.158, .28], [.17, .37], [.165, .43], [.13, .475], [.07, .5], [.05, .515]]), top, 0, 0, 0, 1, 1, .68);
+  put(body, sph(.2, 32, 20), top, 0, .41, 0, .98, .37, .5);                                                                                          // 어깨선(몸통과 팔을 자연스럽게 이음)
+  put(body, lathe([[.153, -.05], [.163, -.045], [.164, -.005], [.16, 0]]), topD, 0, 0, 0, 1, 1, .69);                                               // 밑단 시보리
+  put(body, new THREE.TorusGeometry(.062, .026, 10, 24), top, 0, .505, .012, 1.05, 1, 1).rotation.x = Math.PI / 2 + .25;                             // 목둘레(후드)
+  put(body, sph(.085), top, 0, .455, .085, 1.15, .8, .5);                                                                                            // 뒤로 넘긴 후드
+  put(body, new RoundedBoxGeometry(.17, .1, .02, 3, .009), topD, 0, .1, -.103).rotation.x = -.03;                                                    // 앞주머니
+  for (const k of [-1, 1]) { const c = put(body, new THREE.CylinderGeometry(.0025, .0025, .11, 6), white, k * .028, .425, -.108); c.rotation.set(-.16, 0, k * .06); }   // 후드 끈
+  put(body, new THREE.CylinderGeometry(.043, .048, .1, 18), skin, 0, .545, .004);                                                                    // 목
+  // 머리
+  const head = G(body, 0, .575, .002);
+  put(head, lathe([[.001, -.022], [.022, -.02], [.042, -.008], [.058, .014], [.071, .042], [.08, .072], [.084, .1], [.083, .13], [.074, .16], [.055, .184], [.028, .197], [.001, .2]]), skin, 0, 0, 0, 1, 1, 1.1);   // 두상 + 턱 (한 덩어리)
+  put(head, new THREE.SphereGeometry(.104, 32, 20, 0, Math.PI * 2, 0, Math.PI * .5), hair, 0, .112, .008, .92, 1.0, 1.0).rotation.x = .28;          // 머리카락: 윗부분
+  put(head, new THREE.SphereGeometry(.104, 32, 20, 0, Math.PI, 0, Math.PI), hair, 0, .105, .0, .9, 1.0, 1.05);                                       // 뒷머리 (뒤쪽 절반)
+  for (const k of [-1, 1]) { put(head, sph(.034), hair, k * .078, .112, -.012, .42, 1.25, .8);                                                       // 옆머리
+    put(head, sph(.018), skin, k * .086, .078, .004, .5, 1.15, .85);                                                                                   // 귀
+    put(head, sph(.036), hair, k * .03, .158, -.072, 1.15, .52, .6).rotation.z = -k * .32;                                                           // 앞머리
+    put(head, sph(.0115, 16, 12), white, k * .0325, .096, -.0835, 1.15, .85, .5); put(head, sph(.0078, 14, 10), dark, k * .032, .0955, -.0885, 1, 1.1, .45); put(head, sph(.002, 8, 6), white, k * .032 + .003, .099, -.0922);   // 눈
+    const br = put(head, new THREE.CapsuleGeometry(.0026, .02, 4, 8), hair, k * .033, .119, -.0865); br.rotation.set(0, k * .3, Math.PI / 2 - k * .1); }   // 눈썹
+  put(head, sph(.011), skin, 0, .072, -.093, .8, 1.05, .9); { const mo = put(head, new THREE.TorusGeometry(.016, .0022, 6, 16, Math.PI * .6), lip, 0, .056, -.0805); mo.rotation.z = Math.PI * 1.2; mo.rotation.x = .3; }   // 코 · 입
+  // 팔: 어깨 → 팔꿈치 → 손
+  const arm = (k) => { const a = G(body, k * .163, .41, 0); a.rotation.z = k * .1;
+    put(a, sph(.054), top, 0, -.012, 0, .95, 1.1, .95); put(a, new THREE.CylinderGeometry(.051, .041, .25, 18), top, 0, -.135, 0); put(a, sph(.041), top, 0, -.26, 0);
+    const e = G(a, 0, -.26, 0); put(e, new THREE.CylinderGeometry(.041, .034, .2, 18), top, 0, -.1, 0); put(e, new THREE.CylinderGeometry(.034, .032, .035, 16), topD, 0, -.212, 0);
+    put(e, sph(.034), skin, 0, -.262, -.004, .62, 1.25, .95); put(e, new THREE.CapsuleGeometry(.0095, .026, 4, 8), skin, -k * .018, -.252, -.022).rotation.x = .5;   // 손 + 엄지
+    return { a, e }; };
+  // 다리: 골반 → 무릎 → 발
+  const leg = (k) => { const a = G(root, k * .082, .88, 0);
+    put(a, new THREE.CylinderGeometry(.084, .062, .42, 18), pants, 0, -.2, 0); put(a, sph(.084), pants, 0, -.012, 0, .86, .8, .95);
+    const e = G(a, 0, -.41, 0); put(e, sph(.063), pants); put(e, new THREE.CylinderGeometry(.062, .052, .37, 18), pants, 0, -.185, 0);
+    put(e, new THREE.CylinderGeometry(.034, .034, .06, 14), skin, 0, -.385, 0);
+    put(e, new RoundedBoxGeometry(.088, .075, .235, 5, .035), shoe, 0, -.425, -.045); put(e, new RoundedBoxGeometry(.092, .022, .242, 3, .01), sole, 0, -.458, -.045);
+    return { a, e }; };
+  const av = { root, body, head, aL: arm(-1), aR: arm(1), lL: leg(-1), lR: leg(1), phase: 0, amp: 0, sit: 0, yaw: player.yaw, px: player.x, pz: player.z };
+  // 발밑 그림자 (그림자 계산 대신 부드러운 얼룩 하나)
+  { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
+    av.blob = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); root.add(av.blob); }
+  root.traverse((o) => { o.layers.set(1); if (o.isMesh) o.receiveShadow = o !== av.blob; });
+  scene.add(root); orbitCam.layers.enable(1);
+  return av;
+})();
+const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;      // 가까운 쪽으로 도는 각도 보간
+function updateAvatar(dt) {
+  const A = avatar, mx_ = player.x - A.px, mz_ = player.z - A.pz, dist = Math.hypot(mx_, mz_), walking = !player.sit && dist > 1e-4 && dist < .3;
+  A.px = player.x; A.pz = player.z;
+  A.amp += ((walking ? Math.min(1.25, dist / Math.max(dt, .001) / 1.6) : 0) - A.amp) * Math.min(1, dt * 9); if (walking) A.phase += dist * 4.4;
+  A.sit += ((player.sit ? 1 : 0) - A.sit) * Math.min(1, dt * 8);
+  const want = view3.on && !player.sit ? (walking ? Math.atan2(-mx_, -mz_) : A.yaw) : player.yaw;   // 3인칭에서는 걷는 방향으로 몸을 돌림
+  A.yaw = turn(A.yaw, want, view3.on ? Math.min(1, dt * 10) : 1);
+  const s1 = Math.sin(A.phase), w = A.amp * (1 - A.sit), t = A.sit, breath = Math.sin(performance.now() / 900) * .004;
+  A.root.position.set(player.x, (player.gy ?? 0) - .37 * t + Math.abs(Math.cos(A.phase)) * .018 * w, player.z); A.root.rotation.y = A.yaw;
+  A.blob.position.y = .012 + .37 * t - Math.abs(Math.cos(A.phase)) * .018 * w;
+  for (const [L, q, k] of [[A.lL, s1, -1], [A.lR, -s1, 1]]) { L.a.rotation.set(q * .5 * w + 1.5 * t, 0, k * .05 * t); L.e.rotation.x = -Math.max(0, -Math.cos(A.phase + (k > 0 ? Math.PI : 0) + .4)) * .75 * w - 1.5 * t; }
+  for (const [R, q, k] of [[A.aL, -s1, -1], [A.aR, s1, 1]]) { R.a.rotation.set(q * .42 * w + .55 * t + .03, 0, k * (.1 - .04 * t)); R.e.rotation.x = .16 + .22 * w + .75 * t; }
+  A.body.rotation.x = -.03 * w; A.body.scale.y = 1 + breath * .6;
+  let hy = Math.atan2(Math.sin(player.yaw - A.yaw), Math.cos(player.yaw - A.yaw)); if (Math.abs(hy) > 1.7) hy = 0;   // 고개는 시선을 따라가되 뒤로 꺾이지는 않게
+  A.head.rotation.set(Math.max(-.6, Math.min(.6, player.pitch * .7)), Math.max(-1, Math.min(1, hy)), 0);
+}
+// 카메라가 들어가면 안 되는 키 큰 가구(옷장 · 냉장고 · 선반 등)의 바닥 범위
+const tallBlocks = (() => { const bb = new THREE.Box3(), c = new THREE.Vector3(), hit = new Set(); scene.updateMatrixWorld(true);
+  scene.traverse((o) => { if (!o.isMesh || o.userData.caster || o.layers.mask !== 1) return; bb.setFromObject(o); if (bb.max.y < 1.5 || bb.min.y > 2.1) return; bb.getCenter(c);
+    for (const f of mapFixtures) if (c.x > f[0] && c.x < f[2] && c.z > f[1] && c.z < f[3]) hit.add(f); });
+  return [...hit].filter(([a, b, d, e]) => (d - a) * (e - b) > .1); })();
+function camBlocked(x, z) {
+  for (const f of tallBlocks) if (x > f[0] - .1 && x < f[2] + .1 && z > f[1] - .1 && z < f[3] + .1) return true;
+  for (const c of colliders) { if (c.r < .05 || (c.door && c.door.open)) continue; const vx = c.bx - c.ax, vz = c.bz - c.az, l2 = vx * vx + vz * vz, t = l2 ? Math.max(0, Math.min(1, ((x - c.ax) * vx + (z - c.az) * vz) / l2)) : 0;
+    if (Math.hypot(x - c.ax - vx * t, z - c.az - vz * t) < c.r + .12) return true; }
+  return false;
+}
+function placeView3(dt) {
+  const pt = Math.max(-1.2, Math.min(.7, player.pitch - .12)), cp = Math.cos(pt), bx = Math.sin(player.yaw) * cp, by = -Math.sin(pt), bz = Math.cos(player.yaw) * cp, ty = player.eye + (player.gy ?? 0) + .08;
+  let free = .1; if (view3.on) for (; free < 2.1; free += .06) if (camBlocked(player.x + bx * (free + .06), player.z + bz * (free + .06))) break;      // 벽 · 큰 가구에 닿기 직전까지만 물러남
+  const goal = view3.on ? free : 0; view3.d = goal < view3.d && view3.on ? goal : view3.d + (goal - view3.d) * Math.min(1, dt * 6);
+  const top = player.z >= 1.1 ? H - .12 : 3.2, d = view3.d, k = Math.min(1, d / .6);
+  walkCam.position.set(player.x + bx * d, Math.max((player.gy ?? 0) + .25, Math.min(top, ty - .08 * (1 - k) + by * d)), player.z + bz * d);
+  walkCam.rotation.set(player.pitch + (pt - player.pitch) * k, player.yaw, 0);
+  if (d > .55) walkCam.layers.enable(1); else walkCam.layers.disable(1);      // 카메라가 몸에 너무 붙으면 캐릭터를 숨김
+}
+function toggleView3() {
+  if (mode !== 'walk') setMode('walk');
+  view3.on = !view3.on; if (view3.on && wand.out) toggleWand(); if (view3.on) avatar.yaw = player.yaw;
+  $('view3').textContent = view3.on ? '👁 1인칭' : '🧍 3인칭'; document.body.classList.toggle('v3', view3.on);
+}
+$('view3').onclick = (e) => { toggleView3(); e.currentTarget.blur(); };
 requestAnimationFrame(frame);
 /* ───────────── 자동 업데이트: 페이지를 열 때와 (홈 화면 앱처럼) 백그라운드에서 돌아올 때 서버의 최신 파일과 지금 실행 중인 코드를 비교해, 다르면 새로 받아 다시 연다 ───────────── */
 const upd = { last: 0, busy: false };
@@ -2396,7 +2496,7 @@ const online = { n: 0, err: null };
   } catch (e) { online.err = String(e); }
 })();
 
-window.__house = { zoneLights, online, quality, MOBILE, shadowLights, leaks, renderer, scene, checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
+window.__house = { view3, toggleView3, walkCam, avatar, zoneLights, online, quality, MOBILE, shadowLights, leaks, renderer, scene, checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
 </script>
 </body>
 </html>
