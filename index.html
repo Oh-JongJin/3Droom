@@ -65,7 +65,7 @@
   #help kbd { background:#26323d; color:#fff; border-radius:5px; padding:1px 6px; font-size:12px; font-family:inherit; }
   #help button { margin-top:14px; background:var(--ink); color:#fff; padding:11px 26px; font-size:15px; font-weight:600; }
   #wand { margin-left:auto; padding:9px 14px; font-weight:600; }
-  #uiToggle, #night, #lights, #tagsBtn, #view3 { padding:9px 12px; font-weight:600; }
+  #uiToggle, #night, #lights, #tagsBtn { padding:9px 12px; font-weight:600; }
   body.tags #tagsBtn { background:var(--ink); color:#fff; }
   #tags { position:fixed; inset:0; pointer-events:none; display:none; }
   body.tags #tags { display:block; }
@@ -82,6 +82,20 @@
   @media (hover:hover) { #pcard:hover { background:#fff; } }
   #pcard i { display:inline-block; margin-top:8px; color:#0058a3; font-weight:600; font-style:normal; }
   body.tags.locked #aim { display:block !important; }
+  /* PC: 메뉴 안의 버튼도 한 줄에 펼쳐서 보여 줌 (순서는 order 로) */
+  #menu { display:contents; } #settings, .touch-inline { display:none; }
+  #mode { order:1; } #whereWrap { order:2; } #rooms { order:3; } #wand { order:4; } #lights { order:5; } #tagsBtn { order:6; } #night { order:7; } #helpBtn { order:8; } #uiToggle { order:9; } #online { order:10; }
+  /* 휴대폰: 설정 · 전등 · 밤낮 · UI 끄기만 남기고 나머지는 설정을 누르면 아래로 펼쳐짐 */
+  @media (pointer:coarse) {
+    #whereWrap { order:0; width:100%; pointer-events:none !important; } #whereWrap > * { pointer-events:auto; }
+    #settings { display:block; order:1; padding:9px 12px; font-weight:600; } #settings i { display:inline-block; font-style:normal; transition:transform .2s; } .touch-inline { display:inline; }
+    body.menu #settings { background:var(--ink); color:#fff; } body.menu #settings i { transform:rotate(180deg); }
+    #menu { display:flex; flex-direction:column; align-items:stretch; gap:7px; position:absolute; left:0; top:calc(100% + 8px); width:min(252px, calc(100vw - 24px)); max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px); overflow-y:auto; padding:0 6px 14px 0; visibility:hidden; pointer-events:none !important; transition:visibility 0s .3s; }
+    #menu > * { order:0; margin:0; opacity:0; transform:translateY(-16px); transition:opacity .18s, transform .22s; }
+    #menu > button { text-align:left; padding:11px 14px; font-size:14px; font-weight:600; border-radius:12px; } #menu #rooms button { padding:9px 12px; font-size:14px; }
+    body.menu #menu { visibility:visible; pointer-events:auto !important; transition-delay:0s; } body.menu #menu > * { opacity:1; transform:none; }
+    body.menu #menu > :nth-child(2) { transition-delay:.04s; } body.menu #menu > :nth-child(3) { transition-delay:.08s; } body.menu #menu > :nth-child(4) { transition-delay:.12s; } body.menu #menu > :nth-child(5) { transition-delay:.16s; }
+  }
   body.noui #top > :not(#uiToggle), body.noui #map { display:none !important; }   /* UI 끄기: 상단 버튼과 미니맵만 숨김 (상호작용 안내 · 제품 점 · 마법 버튼은 그대로) */
   body.noui #uiToggle { margin-left:auto; opacity:.4; }
   #aim { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff;
@@ -110,18 +124,20 @@
 <canvas id="view"></canvas>
 
 <div id="top">
-  <button id="mode">🏠 조감도 보기</button>
   <div id="whereWrap">
     <div id="where" class="panel">현관<small></small></div>
     <button id="dims" class="panel" style="display:none" title="조감도에 방 크기 표시">📐 방 크기 보기</button>
   </div>
-  <div id="rooms" class="panel"></div>
-  <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
-  <button id="view3" class="panel" title="1인칭/3인칭 전환 (단축키 C)">🧍 3인칭</button>
-  <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 모두 끄기</button>
-  <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
+  <button id="settings" class="panel" aria-expanded="false" aria-controls="menu">⚙️ 설정 <i>▾</i></button>
+  <div id="menu">
+    <button id="mode">🏠 조감도 보기</button>
+    <div id="rooms" class="panel"></div>
+    <button id="wand" class="panel">🪄 지팡이 꺼내기</button>
+    <button id="tagsBtn" class="panel" title="제품 정보 점 보기 (단축키 P)">🏷 제품 정보</button>
+    <button id="helpBtn" class="panel" title="조작법 안내 다시 보기" aria-label="조작법 안내 다시 보기">❓<span class="touch-inline"> 조작법</span></button>
+  </div>
+  <button id="lights" class="panel" title="모든 전등 켜기/끄기 (단축키 L)">💡 전등 끄기</button>
   <button id="night" class="panel" title="낮/밤 전환 (단축키 N)">🌙 밤으로</button>
-  <button id="helpBtn" class="panel" title="조작법 안내 다시 보기" aria-label="조작법 안내 다시 보기">❓</button>
   <button id="uiToggle" class="panel" title="화면 버튼 숨기기 (단축키 H)">🙈 UI 끄기</button>
   <span id="online" style="display:none" title="지금 접속해 있는 사람 수"></span>
 </div>
@@ -157,7 +173,7 @@
   <div class="panel">
     <h1>우리 집 3D 둘러보기</h1>
     <p class="mouse-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · 마우스로 시선 · <kbd>Shift</kbd> 빠르게<br>
-      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>C</kbd> 1인칭/3인칭 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
+      <kbd>E</kbd> 문·옷장·냉장고 열기, 소파 앉기 · <kbd>V</kbd> 조감도 전환 · <kbd>L</kbd> 전등 전체 · <kbd>N</kbd> 낮/밤 · <kbd>H</kbd> UI 끄기 · <kbd>Esc</kbd> 마우스 해제</p>
     <p class="touch-only">화면 왼쪽 아래를 드래그해서 이동,<br>나머지 영역을 드래그해서 둘러보세요.</p>
     <p>오른쪽 아래 미니맵을 누르면 그 위치로 바로 이동합니다.</p>
     <label id="skipWrap"><input type="checkbox" id="skipHelp"><span class="sw"></span>다시 보지 않기</label>
@@ -1822,7 +1838,6 @@ function setMode(m) {
 }
 function teleport(x, z, yaw) {
   player.sit = null; player.x = x; player.z = z; if (yaw !== undefined) { player.yaw = yaw; player.pitch = 0; }
-  view3.off = view3.want = 0;
   collide(player); setMode('walk');
 }
 $('mode').onclick = () => setMode(mode === 'walk' ? 'orbit' : 'walk');
@@ -1883,7 +1898,11 @@ function setHL(d, k) {      // 상호작용 대상의 손잡이(소파는 방석
 }
 $('door').onclick = toggleDoor;
 $('swap').onclick = (e) => { nearSwap()?.action(); e.currentTarget.blur(); };
-function toggleUI() { const off = document.body.classList.toggle('noui'); $('uiToggle').textContent = off ? '👁' : '🙈 UI 끄기'; $('uiToggle').title = off ? '화면 버튼 다시 보기 (단축키 H)' : '화면 버튼 숨기기 (단축키 H)'; }
+function setMenu(on) { document.body.classList.toggle('menu', on); $('settings').setAttribute('aria-expanded', on); }      // 휴대폰 설정 메뉴 펼치기 · 접기
+$('settings').onclick = (e) => { setMenu(!document.body.classList.contains('menu')); e.currentTarget.blur(); };
+$('menu').addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });      // 하나 고르면 접힘
+canvas.addEventListener('pointerdown', () => setMenu(false));
+function toggleUI() { setMenu(false); const off = document.body.classList.toggle('noui'); $('uiToggle').textContent = off ? '👁' : '🙈 UI 끄기'; $('uiToggle').title = off ? '화면 버튼 다시 보기 (단축키 H)' : '화면 버튼 숨기기 (단축키 H)'; }
 $('uiToggle').onclick = (e) => { toggleUI(); e.currentTarget.blur(); };
 $('dims').onclick = (e) => { const on = document.body.classList.toggle('dims'); dimLabels.visible = on; e.currentTarget.textContent = on ? '📐 방 크기 숨기기' : '📐 방 크기 보기'; e.currentTarget.blur(); };
 function toggleNight() {      // 낮: 창으로 햇빛이 들어오는 밝은 기본 조명 / 밤: 기본 조명을 거의 끄고 켜 둔 전등만 방을 밝힘
@@ -1894,7 +1913,7 @@ function toggleNight() {      // 낮: 창으로 햇빛이 들어오는 밝은 �
   $('night').textContent = n ? '☀️ 낮으로' : '🌙 밤으로';
 }
 $('night').onclick = (e) => { toggleNight(); e.currentTarget.blur(); };
-function syncLightsBtn() { $('lights').textContent = ROOMS.some(r => r.light.on) ? '💡 전등 모두 끄기' : '💡 전등 모두 켜기'; }
+function syncLightsBtn() { $('lights').textContent = ROOMS.some(r => r.light.on) ? '💡 전등 끄기' : '💡 전등 켜기'; }
 function toggleAllLights() {      // 하나라도 켜져 있으면 전부 끄고, 전부 꺼져 있으면 전부 켠다
   const on = !ROOMS.some(r => r.light.on); for (const r of ROOMS) r.light.on = on;
   for (const f of env.refresh) f(); syncLightsBtn();
@@ -1988,7 +2007,6 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') toggleDoor();
   if (e.code === 'KeyR' && !e.repeat && mode === 'walk') nearSwap()?.action();
   if (e.code === 'KeyV') setMode(mode === 'walk' ? 'orbit' : 'walk');
-  if (e.code === 'KeyC' && !e.repeat && !e.metaKey && !e.ctrlKey) toggleView3();
   if (e.code === 'KeyQ' && !e.repeat) toggleWand();
   if (e.code === 'KeyH' && !e.repeat) toggleUI();
   if (e.code === 'KeyN' && !e.repeat) toggleNight();
@@ -2141,8 +2159,7 @@ function buildBolt(from, to) {
     mesh.geometry.setDrawRange(0, n * 6); mesh.geometry.attributes.position.needsUpdate = true;
   }
 }
-function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; if (wand.out && view3.on) toggleView3();   // 지팡이는 1인칭 전용
-  $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
+function toggleWand() { if (mode !== 'walk') return; wand.out = !wand.out; $('wand').textContent = wand.out ? '🪄 지팡이 넣기' : '🪄 지팡이 꺼내기'; }
 function castSpell(kind) { if (!wand.out || mode !== 'walk' || wand.cd > 0 || wand.k < .9) return; if (kind) wand.kind = kind; wand.cast = 0; wand.fire = .2; wand.cd = wand.kind === 'green' ? 1.9 : 2.2;
   wandTip.material.color.set(wand.kind === 'green' ? 0x55ff7a : 0xffffff); }
 function spellHit(p) {
@@ -2278,7 +2295,7 @@ function frame(now) {
     player.gy = (player.gy ?? 0) + ((env.groundY?.(player.x, player.z) ?? 0) - (player.gy ?? 0)) * Math.min(1, dt * 10);
     walkCam.position.set(player.x, player.eye + player.gy, player.z);
     walkCam.rotation.set(player.pitch, player.yaw, 0);
-    updateAvatar(dt); if (view3.on || view3.d > .02) placeView3(dt); else { walkCam.layers.disable(1); walkCam.layers.enable(2); }
+    updateAvatar(dt);
 
     const d = nearDoor(), sw = nearSwap(), touch = matchMedia('(pointer:coarse)').matches;
     ui('door', 'display', d && touch ? 'block' : 'none'); ui('swap', 'display', sw && touch ? 'block' : 'none'); ui('hint', 'opacity', (d || sw) && !touch ? '1' : '0');
@@ -2359,9 +2376,8 @@ function updateLeaks() {
     k.m.visible = o > .003; k.m.material.opacity = o;
   }
 }
-/* ───────────── 내 캐릭터 + 3인칭 시점 ─────────────
-   키 약 168 cm(눈높이 1.55 m에 맞춤). 머리 · 목은 레이어 1(1인칭 화면에서는 숨김, 거울 · 조감도 · 3인칭에서만 보임), 몸 · 팔 · 다리는 레이어 2(1인칭에서 아래를 보면 보임). 걷기 · 앉기 · 고개 움직임 */
-const view3 = { on: false, d: 0, off: 0, want: 0 };
+/* ───────────── 내 캐릭터 ─────────────
+   키 약 168 cm(눈높이 1.55 m에 맞춤). 머리 · 목은 레이어 1(1인칭 화면에서는 숨김, 거울 · 조감도에서만 보임), 몸 · 팔 · 다리는 레이어 2(1인칭에서 아래를 보면 보임). 걷기 · 앉기 · 고개 움직임 */
 const avatar = (() => {
   const root = new THREE.Group(), m = (c, r = .85) => std({ color: c, roughness: r });
   const skin = m(0xf0c9a8, .65), hair = m(0x2b211d, .55), top = m(0xe9e2d2, .95), topD = m(0xd8cfbb, .95), pants = m(0x4a5d78, .95), shoe = m(0xf4f4f2, .6), sole = m(0xc9c4ba, .8), dark = m(0x231c1a, .4), lip = m(0xc9807a, .6), white = m(0xffffff, .3);
@@ -2412,15 +2428,13 @@ const avatar = (() => {
   scene.add(root); orbitCam.layers.enable(1); orbitCam.layers.enable(2); walkCam.layers.enable(2);
   return av;
 })();
-const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;      // 가까운 쪽으로 도는 각도 보간
 function updateAvatar(dt) {
   const A = avatar, mx_ = player.x - A.px, mz_ = player.z - A.pz, dist = Math.hypot(mx_, mz_), walking = !player.sit && dist > 1e-4 && dist < .3;
   A.px = player.x; A.pz = player.z;
   A.amp += ((walking ? Math.min(1.25, dist / Math.max(dt, .001) / 1.6) : 0) - A.amp) * Math.min(1, dt * 9); if (walking) A.phase += dist * 4.4;
   A.sit += ((player.sit ? 1 : 0) - A.sit) * Math.min(1, dt * 8);
-  const fp = mode === 'walk' && view3.d < .3;                                                       // 1인칭으로 보고 있는지
-  const want = view3.on && !fp && !player.sit ? (walking ? Math.atan2(-mx_, -mz_) : A.yaw) : player.yaw;   // 3인칭에서는 걷는 방향으로 몸을 돌림
-  A.yaw = turn(A.yaw, want, view3.on && !fp ? Math.min(1, dt * 10) : 1);
+  const fp = mode === 'walk';                                                       // 1인칭으로 보고 있는지
+  A.yaw = player.yaw;
   A.down += ((fp ? Math.max(0, Math.min(1, (-player.pitch - .12) / .55)) : 0) - A.down) * Math.min(1, dt * 8);   // 1인칭에서 아래를 볼수록 1: 두 손이 앞으로 나와 보임
   if (A.handOff !== wand.out) { A.handOff = wand.out; A.aR.a.traverse((o) => o.layers.set(wand.out ? 1 : 2)); }   // 지팡이를 들면 오른팔은 지팡이 든 손 그림이 대신함
   const s1 = Math.sin(A.phase), w = A.amp * (1 - A.sit), t = A.sit, breath = Math.sin(performance.now() / 900) * .004;
@@ -2433,49 +2447,6 @@ function updateAvatar(dt) {
   let hy = Math.atan2(Math.sin(player.yaw - A.yaw), Math.cos(player.yaw - A.yaw)); if (Math.abs(hy) > 1.7) hy = 0;   // 고개는 시선을 따라가되 뒤로 꺾이지는 않게
   A.head.rotation.set(Math.max(-.6, Math.min(.6, player.pitch * .7)), Math.max(-1, Math.min(1, hy)), 0);
 }
-// 카메라가 들어가면 안 되는 키 큰 가구(옷장 · 냉장고 · 선반 등)의 바닥 범위
-const tallBlocks = (() => { const bb = new THREE.Box3(), c = new THREE.Vector3(), hit = new Set(); scene.updateMatrixWorld(true);
-  scene.traverse((o) => { if (!o.isMesh || o.userData.caster || o.layers.mask !== 1) return; bb.setFromObject(o); if (bb.max.y < 1.5 || bb.min.y > 2.1) return; bb.getCenter(c);
-    for (const f of mapFixtures) if (c.x > f[0] && c.x < f[2] && c.z > f[1] && c.z < f[3]) hit.add(f); });
-  return [...hit].filter(([a, b, d, e]) => (d - a) * (e - b) > .1); })();
-function camBlocked(x, z) {
-  for (const f of tallBlocks) if (x > f[0] - .1 && x < f[2] + .1 && z > f[1] - .1 && z < f[3] + .1) return true;
-  for (const c of colliders) { if (c.r < .05 || (c.door && c.door.open)) continue; const vx = c.bx - c.ax, vz = c.bz - c.az, l2 = vx * vx + vz * vz, t = l2 ? Math.max(0, Math.min(1, ((x - c.ax) * vx + (z - c.az) * vz) / l2)) : 0;
-    if (Math.hypot(x - c.ax - vx * t, z - c.az - vz * t) < c.r + .12) return true; }
-  return false;
-}
-const V3_ANG = [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, Math.PI];
-function view3Free(a, cp) {      // 시선 뒤쪽에서 a만큼 돌아간 방향으로 벽 · 큰 가구에 닿기 전까지 물러날 수 있는 거리
-  const sx = Math.sin(player.yaw + a) * cp, sz = Math.cos(player.yaw + a) * cp; let f = .1;
-  for (; f < 2.1; f += .06) if (camBlocked(player.x + sx * (f + .06), player.z + sz * (f + .06))) break;
-  return f;
-}
-function placeView3(dt) {
-  const pt = Math.max(-1.2, Math.min(.7, player.pitch - .12)), cp = Math.cos(pt), ty = player.eye + (player.gy ?? 0) + .08;
-  let goal = 0;
-  if (view3.on) {
-    // 등 뒤가 막혀 있으면(벽 앞 · 좁은 방) 자리가 나는 쪽으로 카메라를 옆으로 돌려 캐릭터가 항상 보이게 한다. 뒤에 자리가 생기면 다시 뒤로
-    const back = view3Free(0, cp), here = view3Free(view3.want, cp);
-    if (back >= 1.15) view3.want = 0;
-    else if (here < .8) { let best = 0, bf = back; for (const a of V3_ANG) { const f = view3Free(a, cp); if (f >= 1.05) { best = a; bf = f; break; } if (f > bf + .05) { best = a; bf = f; } } view3.want = best; }
-    view3.off = turn(view3.off, view3.want, Math.min(1, dt * 7));
-    if (view3Free(view3.off, cp) < .6) view3.off = view3.want;
-    goal = view3Free(view3.off, cp);
-  }
-  if (view3.on && goal < view3.d) view3.d = goal; else view3.d += (goal - view3.d) * Math.min(1, dt * 6);
-  const yaw = player.yaw + view3.off, top = player.z >= 1.1 ? H - .12 : 3.2, d = view3.d, k = Math.min(1, d / .6);
-  walkCam.position.set(player.x + Math.sin(yaw) * cp * d, Math.max((player.gy ?? 0) + .25, Math.min(top, ty - .08 * (1 - k) - Math.sin(pt) * d)), player.z + Math.cos(yaw) * cp * d);
-  walkCam.rotation.set(player.pitch + (pt - player.pitch) * k, player.yaw + view3.off * k, 0);
-  const far = d > .45;
-  if (far) walkCam.layers.enable(1); else walkCam.layers.disable(1);
-  if (far || d < .04) walkCam.layers.enable(2); else walkCam.layers.disable(2);
-}
-function toggleView3() {
-  if (mode !== 'walk') setMode('walk');
-  view3.on = !view3.on; if (view3.on && wand.out) toggleWand(); if (view3.on) { avatar.yaw = player.yaw; view3.off = view3.want = 0; }
-  $('view3').textContent = view3.on ? '👁 1인칭' : '🧍 3인칭'; document.body.classList.toggle('v3', view3.on);
-}
-$('view3').onclick = (e) => { toggleView3(); e.currentTarget.blur(); };
 requestAnimationFrame(frame);
 /* ───────────── 자동 업데이트: 페이지를 열 때와 (홈 화면 앱처럼) 백그라운드에서 돌아올 때 서버의 최신 파일과 지금 실행 중인 코드를 비교해, 다르면 새로 받아 다시 연다 ───────────── */
 const upd = { last: 0, busy: false };
@@ -2520,7 +2491,7 @@ const online = { n: 0, err: null };
   } catch (e) { online.err = String(e); }
 })();
 
-window.__house = { view3, toggleView3, walkCam, avatar, zoneLights, online, quality, MOBILE, shadowLights, leaks, renderer, scene, checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
+window.__house = { walkCam, avatar, zoneLights, online, quality, MOBILE, shadowLights, leaks, renderer, scene, checkUpdate, upd,  toggleTags, tagS, PRODUCTS, player, teleport, setMode, doors, toggleWand, castSpell, toggleNight, env };
 </script>
 </body>
 </html>
