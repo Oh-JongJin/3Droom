@@ -94,6 +94,7 @@
   #spell:active { background:rgba(52,70,112,.95); } #spell2:active { background:rgba(32,78,48,.96); }
   #flash { position:fixed; inset:0; pointer-events:none; opacity:0; mix-blend-mode:screen;
     background:radial-gradient(circle at 50% 50%, rgba(150,255,170,.95), rgba(20,210,70,.6)); }
+  @media (pointer:coarse) { .panel { backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(255,255,255,.94); } }   /* 휴대폰: 3D 화면 위 흐림 효과는 매 프레임 다시 계산되어 무거움 */
   .touch-only { display:none; }
   @media (pointer:coarse) { .touch-only { display:block; } .mouse-only { display:none; }
     #map canvas { width:143px; height:120px; } #acts { bottom:160px; } #spell { bottom:212px; } #spell2 { bottom:290px; } #hint { bottom:150px; } }
@@ -218,8 +219,11 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0xcfc8ba, 1.5); scene.add(hemi)
 // 실제로 비치는 거울: 거울이 화면에 들어올 때만, 두 프레임에 한 번, 벽 너머에 있을 때는 건너뛰고 장면을 한 번 더 그린다
 function makeMirror(geo, tw, th) {
   const m = new Reflector(geo, { textureWidth: MOBILE ? tw / 2 : tw, textureHeight: MOBILE ? th / 2 : th, color: 0x8f9396, clipBias: .003 });
-  const draw = m.onBeforeRender, wp = new THREE.Vector3(); let n = 0;
-  m.onBeforeRender = function (...a) { if (n++ % 2) return; if (mode === 'walk') { m.getWorldPosition(wp); if (wallBetween(player.x, player.z, wp.x, wp.z)) return; } draw.apply(this, a); };
+  const draw = m.onBeforeRender, wp = new THREE.Vector3(); let n = 0, drawn = false;
+  m.onBeforeRender = function (...a) { if (n++ % 2) return; 
+    if (mode === 'walk') { m.getWorldPosition(wp); if (wallBetween(player.x, player.z, wp.x, wp.z)) return; }
+    if (drawn && (mode !== 'walk' || Math.hypot(wp.x - player.x, wp.z - player.z) > (MOBILE ? 2.6 : 3.8))) return;   // 멀리 있는 작은 거울(문 너머 · 조감도)은 마지막 모습을 그대로 둠
+    drawn = true; draw.apply(this, a); };
   return m;
 }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = MOBILE ? THREE.BasicShadowMap : THREE.PCFShadowMap;   // 부드러운 그림자는 전등마다 9번씩 더 계산해서 휴대폰에서는 버벅임의 주원인
@@ -2226,7 +2230,9 @@ function resize() {
 addEventListener('resize', resize); resize();
 setMode('walk');
 
-let last = performance.now(), lastRoom = null;
+let last = performance.now(), lastRoom = null, mapSig = '', mapAt = 0;
+const uiNow = {};      // 화면 버튼은 내용이 바뀔 때만 다시 쓴다 (매 프레임 쓰면 휴대폰에서 버튼 영역을 계속 다시 그려 버벅임)
+function ui(id, k, v) { const key = id + k; if (uiNow[key] === v) return; uiNow[key] = v; if (k === 'html') $(id).innerHTML = v; else $(id).style[k] = v; }
 function frame(now) {
   { const raw = now - last;                                   // 해상도 자동 조절: 초당 26프레임 아래가 두 번 연속(각 60프레임 평균) 이어질 때만 배율을 한 단계 낮춤 (다시 올리지는 않음).
     //   절전 모드의 30프레임 제한이나 로딩 중 순간 끊김은 느린 것으로 치지 않는다
@@ -2268,10 +2274,9 @@ function frame(now) {
     walkCam.rotation.set(player.pitch, player.yaw, 0);
 
     const d = nearDoor(), sw = nearSwap(), touch = matchMedia('(pointer:coarse)').matches;
-    $('door').style.display = d && touch ? 'block' : 'none'; $('swap').style.display = sw && touch ? 'block' : 'none';
-    $('hint').style.opacity = (d || sw) && !touch ? 1 : 0;
-    if (d || sw) $('hint').innerHTML = [d && `<b>E</b> · ${actionLabel(d)}`, sw && `<b>R</b> · ${sw.text()}`].filter(Boolean).join(' 　|　 ');
-    if (touch) { if (d) $('door').textContent = actionLabel(d); if (sw) $('swap').textContent = '🔄 ' + sw.text(); }
+    ui('door', 'display', d && touch ? 'block' : 'none'); ui('swap', 'display', sw && touch ? 'block' : 'none'); ui('hint', 'opacity', (d || sw) && !touch ? '1' : '0');
+    if (touch) { if (d) ui('door', 'html', actionLabel(d)); if (sw) ui('swap', 'html', '🔄 ' + sw.text()); }
+    else if (d || sw) ui('hint', 'html', [d && `<b>E</b> · ${actionLabel(d)}`, sw && `<b>R</b> · ${sw.text()}`].filter(Boolean).join(' 　|　 '));
     if (d !== hlPrev) { setHL(hlPrev, 0); hlPrev = d; }
     setHL(d, .6 + .4 * Math.sin(now / 160));
     updateWand(dt, now);
@@ -2279,7 +2284,7 @@ function frame(now) {
     if (wand.k > .02) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(wandScene, wandCam); renderer.autoClear = true; }
     updateTags(walkCam);
   } else {
-    $('door').style.display = 'none'; $('swap').style.display = 'none'; $('hint').style.opacity = 0;
+    ui('door', 'display', 'none'); ui('swap', 'display', 'none'); ui('hint', 'opacity', '0');
     if (hlPrev) { setHL(hlPrev, 0); hlPrev = null; }
     updateWand(dt, now); orbit.update(); renderer.render(scene, orbitCam); updateTags(orbitCam);
   }
@@ -2291,7 +2296,7 @@ function frame(now) {
     $('where').querySelector('small').textContent = mode === 'orbit' ? '드래그 회전 · 휠/핀치 확대' : (r?.size ?? '');
     for (const b of $('rooms').children) b.classList.toggle('on', b.dataset.id === id);
   }
-  drawMap();
+  { const sig = player.x.toFixed(2) + player.z.toFixed(2) + player.yaw.toFixed(2); if (sig !== mapSig && now - mapAt > (MOBILE ? 66 : 0)) { mapSig = sig; mapAt = now; drawMap(); } }   // 미니맵은 위치 · 방향이 바뀔 때만
   requestAnimationFrame(frame);
 }
 /* ───────────── 그림자 대상 지정 + 문틈으로 새는 빛 ───────────── */
