@@ -1162,7 +1162,7 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
   const cx = headX - dx * (HB + 1.025), cz = headZ - dz * (HB + 1.025);      // 그룹 원점 = 매트리스 중심
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
   const wood = std({ color: 0x7c4f31, roughness: .55 }), woodD = std({ color: 0x5f3b24, roughness: .6 }), woodL = std({ color: 0x8a5a39, roughness: .55 }),
-    linen = std({ color: 0xf6f5f1, roughness: 1 }), duvet = std({ color: 0xfbfaf7, roughness: 1 }), throwM = std({ color: 0xcfc3b0, roughness: 1 }), cap = std({ color: 0xe6dccb, roughness: .5 });
+    linen = std({ color: 0xf6f5f1, roughness: 1 }), cap = std({ color: 0xe6dccb, roughness: .5 });
   const rb = (w, h, d, x, y, z, r, mat) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), mat); m.position.set(x, y, z); g.add(m); return m; };
   const bx = (w, h, d, x, y, z, mat) => box(w, h, d, x, y, z, mat, g);
   // ── 평상형 프레임: 발치판 · 옆판 · 상판
@@ -1196,12 +1196,49 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
     const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .026, .055, 14), std({ color: 0xf4f1ea, roughness: .6 })); p.position.set(hc, sh1 + .022 + .0275, z); g.add(p);
     for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.02, 8, 6), std({ color: k % 2 ? 0x4f7a3f : 0x3f6a35, roughness: .8 })); l.scale.set(1, .6, 1.5); l.rotation.y = k * .9; l.position.set(hc + Math.cos(k * .9) * .02, sh1 + .085 + (k % 3) * .012, z + Math.sin(k * .9) * .02); g.add(l); }
   }
-  // ── 매트리스 · 침구 (흰 이불 + 베이지 러너)
-  rb(2.0, .24, 1.5, 0, FH + .12, 0, .07, linen);
-  rb(1.52, .1, 1.6, -.26, FH + .26, 0, .05, duvet); rb(.2, .2, 1.6, -1.0, FH + .19, 0, .08, duvet);   // 이불(발치로 흘러내림)
-  rb(.12, .11, 1.6, .5, FH + .265, 0, .05, duvet);                                             // 접힌 이불 깃
-  rb(.36, .012, 1.62, -.28, FH + .313, 0, .005, throwM).rotation.y = .04;                      // 베이지 러너
-  for (const z of [-.37, .37]) rb(.4, .13, .6, .78, FH + .3, z, .06, linen).rotation.z = .22;   // 베개 (40 × 60 cm, 헤드보드에 기댐)
+  // ── 매트리스 · 침구: 흰 매트리스 + 회색 누빔 패드(플로라침구 40수 순면 스트라이프 누빔, 그레이) + 줄무늬 차렵이불 · 베개커버(픽켄드 텐셀모달, 소프트 베이지)
+  rb(2.0, .235, 1.5, 0, FH + .1175, 0, .06, linen);
+  const vn = (() => { const h = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return q - Math.floor(q); };      // 부드러운 무작위 높낮이 (-1 ~ 1)
+    return (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (h(i, j) * (1 - u) * (1 - v) + h(i + 1, j) * u * (1 - v) + h(i, j + 1) * (1 - u) * v + h(i + 1, j + 1) * u * v) * 2 - 1; }; })();
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  const gridIdx = (n, m, flip) => { const a = []; for (let i = 0; i < n - 1; i++) for (let k = 0; k < m - 1; k++) { const p = i * m + k, q = p + m; flip ? a.push(p, p + 1, q, q, p + 1, q + 1) : a.push(p, q, p + 1, q, q + 1, p + 1); } return a; };
+  const meshOf = (pos, uv, idx, mat) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals(); const m = new THREE.Mesh(q, mat); m.castShadow = m.receiveShadow = true; return m; };
+  // 누빔 패드: 머리 ↔ 발치 방향으로 길게 박은 골(7 cm 간격), 매트리스 윗면을 덮고 옆으로 조금 감싸 내려옴
+  { const CH = .07, sideD = .075, r = .045, hxm = 1.0, hzm = .742, nX = 62, zs = []; const zT = hzm - r + r * Math.PI / 2 + sideD;
+    for (let z = -zT; z <= zT + 1e-6; z += CH / 7) zs.push(z);
+    const wrap = (a, half) => { const A = Math.abs(a), sg2 = Math.sign(a), f = half - r; if (A <= f) return [a, 0]; const th = Math.min((A - f) / r, Math.PI / 2); return [sg2 * (f + r * Math.sin(th)), r * (1 - Math.cos(th)) + Math.max(0, A - f - r * Math.PI / 2)]; };
+    const xT = hxm - r + r * Math.PI / 2 + sideD, pos = [], uv = [];
+    for (let i = 0; i < nX; i++) { const a = -xT + 2 * xT * i / (nX - 1); for (const z of zs) { const [px, dx2] = wrap(a, hxm), [pz, dz2] = wrap(z, hzm); pos.push(px, FH + .237 - Math.min(Math.max(dx2, dz2) + Math.min(dx2, dz2) * .25, r + sideD), pz); uv.push(a / .5, z / CH); } }
+    const m = meshOf(pos, uv, gridIdx(nX, zs.length, true), new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, map: tex(64, 256, (q) => {
+      for (let y = 0; y < 256; y++) { const e = Math.abs(y - 128) / 128, d = 226 - 62 * Math.pow(e, 10) - 9 * Math.pow(e, 3); q.fillStyle = `rgb(${d | 0},${d + 1 | 0},${d | 0})`; q.fillRect(0, y, 64, 1); }
+      for (let k = 0; k < 420; k++) { q.fillStyle = `rgba(${k % 2 ? '255,255,255' : '110,112,112'},${.03 + Math.random() * .07})`; q.fillRect(Math.random() * 64, Math.random() * 256, 6 + Math.random() * 40, 1); } }) }));
+    const P = m.geometry.attributes.position, N = m.geometry.attributes.normal.clone();      // 골 사이를 볼록하게 + 실에 당겨진 잔주름
+    for (let i = 0; i < nX; i++) zs.forEach((z, k) => { const o = i * zs.length + k, w = Math.pow(Math.abs(Math.cos(Math.PI * z / CH)), .55), a = -xT + 2 * xT * i / (nX - 1), t = .0125 * w + w * .0035 * vn(a * 22, z / CH * 1.3 + 9); P.setXYZ(o, P.getX(o) + N.getX(o) * t, P.getY(o) + N.getY(o) * t, P.getZ(o) + N.getZ(o) * t); });
+    m.geometry.computeVertexNormals(); g.add(m); }
+  // 이불 · 베개 원단: 아이보리 바탕에 베이지 겹줄 (5.4 cm 마다 두 줄) + 씨실 · 날실 결
+  const STR = .054 * 4, fabric = tex(256, 512, (q) => { q.fillStyle = '#f6f1e8'; q.fillRect(0, 0, 256, 512);
+    for (let k = 0; k < 4; k++) for (const [o, w, a] of [[34, 13, .62], [62, 13, .62], [48, 14, .16]]) { q.fillStyle = `rgba(178,152,128,${a})`; q.fillRect(0, k * 128 + o, 256, w); }
+    for (let k = 0; k < 5200; k++) { q.fillStyle = `rgba(${k % 2 ? '255,255,255' : '130,112,92'},${.02 + Math.random() * .05})`; k % 3 ? q.fillRect(Math.random() * 256, Math.random() * 512, 3 + Math.random() * 16, 1) : q.fillRect(Math.random() * 256, Math.random() * 512, 1, 3 + Math.random() * 14); } });
+  const bump = (() => { const t = tex(256, 256, (q) => { const im = q.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const w = (f, a) => { const X = x / 256 * f, Y = y / 256 * f, bx2 = X / f, by2 = Y / f; return a * ((1 - bx2) * (1 - by2) * vn(X, Y) + bx2 * (1 - by2) * vn(X - f, Y) + (1 - bx2) * by2 * vn(X, Y - f) + bx2 * by2 * vn(X - f, Y - f)); };
+        const v = 128 + 120 * (w(6, .6) + .5 * (1 - 2 * Math.abs(w(11, 1.2))) * .5 + w(24, .22)), o = (y * 256 + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } q.putImageData(im, 0, 0); }); t.colorSpace = THREE.NoColorSpace; return t; })();
+  const cloth = new THREE.MeshStandardMaterial({ map: fabric, bumpMap: bump, bumpScale: 3.4, roughness: .92 });
+  // 이불: 195 × 210 cm 천을 침대에 떨어뜨리고 방 쪽 머리맡 모서리를 걷은 모양을 물리 시뮬레이션으로 계산한 결과(assets/duvet.bin, 76 × 71 점)에 솜 두께를 입힘
+  fetch('assets/duvet.bin?v=1').then(r => r.arrayBuffer()).then((buf) => {
+    const raw = new Int16Array(buf), n = 76, k = 71, mid = Array.from(raw, (v) => v / 10000), tmp = meshOf(mid, new Array(n * k * 2).fill(0), gridIdx(n, k, true), cloth), N = tmp.geometry.attributes.normal, up = [], dn = [], uv = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const o = i * k + j, U = i / (n - 1) * 2.1, V = j / (k - 1) * 1.95, e = Math.min(U, 2.1 - U, V, 1.95 - V), ramp = Math.sqrt(Math.min(1, e / .06)), t = .003 + ramp * (.0145 + .006 * vn(U * 8, V * 8) + .0045 * vn(U * 21 + 5, V * 15));
+      const x = mid[o * 3], y = mid[o * 3 + 1], z = mid[o * 3 + 2], a = N.getX(o), b = N.getY(o), c = N.getZ(o); up.push(x + a * t, y + b * t, z + c * t); dn.push(x - a * t, y - b * t, z - c * t); uv.push(U / .4, V / STR); }
+    const idx = gridIdx(n, k, true), off = n * k, rim = (a, b) => idx.push(a, a + off, b, b, a + off, b + off); gridIdx(n, k, false).forEach((v) => idx.push(v + off));
+    for (let i = 0; i < n - 1; i++) { rim(i * k, (i + 1) * k); rim((i + 1) * k + k - 1, i * k + k - 1); } for (let j = 0; j < k - 1; j++) { rim(j + 1, j); rim((n - 1) * k + j, (n - 1) * k + j + 1); }
+    g.add(meshOf([...up, ...dn], [...uv, ...uv], idx, cloth)); shadowDirty();
+  }).catch(() => {});
+  // 베개 2개 (커버 50 × 70 cm): 모서리가 뾰족하고 가운데가 부푼 모양, 헤드보드에 비스듬히 기댐
+  for (const [pz, tilt, yaw, sd] of [[-.365, .66, .05, 3], [.365, .6, -.04, 17]]) {
+    const n = 34, k = 44, hx2 = .245, hz2 = .345, up = [], dn = [], uv = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = -1 + 2 * i / (n - 1), b = -1 + 2 * j / (k - 1), x = hx2 * a * (1 - .075 * (1 - b * b)), z = hz2 * b * (1 - .06 * (1 - a * a)), q = Math.pow(Math.max(0, (1 - a * a) * (1 - b * b)), .42);
+      const wr = Math.min(1, q * 2.2) * (.009 * vn(a * 3 + sd, b * 4) + .006 * vn(a * 7 + sd, b * 9)) , t = .002 + .082 * q * (1 + .1 * vn(a * 1.6 + sd, b * 1.6)) + wr; up.push(x, t, z); dn.push(x, -t * .72, z); uv.push(x / .4 + sd, (z + sd * .01) / STR); }
+    const idx = gridIdx(n, k, true), off = n * k; gridIdx(n, k, false).forEach((v) => idx.push(v + off));
+    const m = meshOf([...up, ...dn], [...uv, ...uv], idx, cloth); m.rotation.set(0, yaw, tilt); m.position.set(.79, FH + .245 + .045 + Math.sin(tilt) * .235, pz); g.add(m);
+  }
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
@@ -1933,7 +1970,9 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
     alt: { d: 'TV장식장+도어, 화이트스테인 참나무무늬/라프비켄/스투바르프 · 120x42x48 cm', u: 'besta-tv-bench-with-doors-white-stained-oak-effect-lappviken-stubbarp-white-stained-oak-effect-s39432084' } },
   { n: 'KALLAX 칼락스', d: '선반유닛, 화이트 · 77x147 cm', w: 109000, u: 'kallax-shelving-unit-white-20351884', p: [4.305, 1.3, 1.69] },
   { n: 'ALEX 알렉스', d: '책상, 화이트 · 100x48 cm', w: 149000, u: 'alex-desk-white-30473559', p: [1.25, .8, 4.6] },
-  { n: '성수리빙 엘린', d: '템바보드 LED 서랍형 빅수납 원목침대 프레임', w: 290000, from: true, s: '오늘의집', u: 'ohouse-1783089', url: 'https://store.ohou.se/goods/1783089', p: [3.3, .62, 6.29] },
+  { n: '성수리빙 엘린', d: '템바보드 LED 서랍형 빅수납 원목침대 프레임', w: 290000, from: true, s: '오늘의집', u: 'ohouse-1783089', url: 'https://store.ohou.se/goods/1783089', p: [4.17, .86, 6.29] },
+  { n: '플로라침구 스트라이프 누빔 침대패드', d: '40수 순면 내추럴 스트라이프 누빔, 그레이', w: 26900, from: true, s: '오늘의집', u: 'ohouse-186794', url: 'https://store.ohou.se/goods/186794', p: [3.6, .58, 5.75] },
+  { n: '픽켄드 스트라이프 차렵이불세트', d: '60수 텐셀모달, 소프트 베이지 (이불 + 베개커버)', w: 64000, from: true, s: '오늘의집', u: 'ohouse-3526789', url: 'https://store.ohou.se/goods/3526789', p: [2.75, .62, 6.2] },
   { n: 'EMMISLÖV 엠미슬뢰브', d: '쿠션형스툴, 비슬레 다크그레이 · 지름 43 × 높이 43 cm', w: 44900, u: 'emmisloev-pouffe-vissle-dark-grey-10572739', p: [1.64, .46, 4.6] },
   { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', altKey: 'wardB', alt: BARO, p: [6.58, 1.45, 5.315] },
   { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', altKey: 'wardB', alt: BARO, p: [6.58, 1.45, 6.495] },
