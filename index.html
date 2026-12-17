@@ -1196,19 +1196,38 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
     const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .026, .055, 14), std({ color: 0xf4f1ea, roughness: .6 })); p.position.set(hc, sh1 + .022 + .0275, z); g.add(p);
     for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.02, 8, 6), std({ color: k % 2 ? 0x4f7a3f : 0x3f6a35, roughness: .8 })); l.scale.set(1, .6, 1.5); l.rotation.y = k * .9; l.position.set(hc + Math.cos(k * .9) * .02, sh1 + .085 + (k % 3) * .012, z + Math.sin(k * .9) * .02); g.add(l); }
   }
-  // ── 매트리스 · 침구: 흰 매트리스 + 회색 누빔 패드(플로라침구 40수 순면 스트라이프 누빔, 그레이) + 줄무늬 차렵이불 · 베개커버(픽켄드 텐셀모달, 소프트 베이지)
-  rb(2.0, .235, 1.5, 0, FH + .1175, 0, .06, linen);
+  // ── 매트리스 · 침구: 휴도 편안한제주 25 매트리스(아이보리) + 회색 누빔 패드(플로라침구 40수 순면 스트라이프 누빔, 그레이) + 줄무늬 차렵이불 · 베개커버(픽켄드 텐셀모달, 소프트 베이지)
   const vn = (() => { const h = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return q - Math.floor(q); };      // 부드러운 무작위 높낮이 (-1 ~ 1)
     return (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (h(i, j) * (1 - u) * (1 - v) + h(i + 1, j) * u * (1 - v) + h(i, j + 1) * (1 - u) * v + h(i + 1, j + 1) * u * v) * 2 - 1; }; })();
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const gridIdx = (n, m, flip) => { const a = []; for (let i = 0; i < n - 1; i++) for (let k = 0; k < m - 1; k++) { const p = i * m + k, q = p + m; flip ? a.push(p, p + 1, q, q, p + 1, q + 1) : a.push(p, q, p + 1, q, q + 1, p + 1); } return a; };
   const meshOf = (pos, uv, idx, mat) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals(); const m = new THREE.Mesh(q, mat); m.castShadow = m.receiveShadow = true; return m; };
-  // 누빔 패드: 머리 ↔ 발치 방향으로 길게 박은 골(7 cm 간격), 매트리스 윗면을 덮고 옆으로 조금 감싸 내려옴
-  { const CH = .07, sideD = .075, r = .045, hxm = 1.0, hzm = .742, nX = 62, zs = []; const zT = hzm - r + r * Math.PI / 2 + sideD;
+  // 매트리스: 휴도 편안한제주 25 본넬스프링 퀸(150 × 200 × 25 cm), 아이보리 — 베이지 파이핑 3줄, 윗단의 얇은 메쉬 띠, 점무늬 누빔 옆면, 옆 라벨
+  { const R = .065, A = .997, B = .747, NP = 168, pip = std({ color: 0xd3c6a8, roughness: .8 }), per = 4 * (A + B - 2 * R) + 2 * Math.PI * R;
+    const ring = []; for (let i = 0; i <= NP; i++) { let d = per * i / NP; const seg = [2 * (A - R), Math.PI * R / 2, 2 * (B - R), Math.PI * R / 2, 2 * (A - R), Math.PI * R / 2, 2 * (B - R), Math.PI * R / 2]; let k = 0; while (k < 7 && d > seg[k]) { d -= seg[k]; k++; }
+      const c = [[-A + R + d, -B, 0, -1], [A - R, -B + R, -Math.PI / 2], [A, -B + R + d, 1, 0], [A - R, B - R, 0], [A - R - d, B, 0, 1], [-A + R, B - R, Math.PI / 2], [-A, B - R - d, -1, 0], [-A + R, -B + R, Math.PI]][k];      // 모서리가 둥근 네모 둘레를 따라가는 점 + 바깥 방향 (방 쪽 옆면부터 시작)
+      if (k % 2) { const th = c[2] + d / R; ring.push([c[0] + R * Math.cos(th), c[1] + R * Math.sin(th), Math.cos(th), Math.sin(th), per * i / NP]); } else ring.push([...c, per * i / NP]); }
+    const band = (rows, mat, vTop) => { const pos = [], uv = []; for (const [y, o] of rows) for (const q of ring) { pos.push(q[0] + q[2] * o, FH + y, q[1] + q[3] * o); uv.push(q[4], y / vTop); } g.add(meshOf(pos, uv, gridIdx(rows.length, NP + 1, true), mat)); };
+    const cord = (y, o, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring.slice(0, -1).map((q) => new THREE.Vector3(q[0] + q[2] * o, FH + y, q[1] + q[3] * o)), true), NP * 2, r, 7, true), pip); m.castShadow = m.receiveShadow = true; g.add(m); };
+    const UX = .48, side = tex(1024, 384, (q) => { q.fillStyle = '#f4f2ec'; q.fillRect(0, 0, 1024, 384);                                                                        // 옆면: 흰 바탕에 회색 · 쑥색 조각 점무늬 + 6 cm 마다 세로 박음질
+      for (let k = 0; k < 1500; k++) { const x = Math.random() * 1024, y = Math.random() * 384, r = 1.1 + Math.pow(Math.random(), 3) * 4.6; q.fillStyle = ['#a3a8a4', '#8b918e', '#bcbdb6', '#75807a', '#c9c5b8'][k % 5]; q.globalAlpha = .55 + Math.random() * .4; q.beginPath(); for (let v = 0; v < 5; v++) { const a = v * 1.257 + Math.random() * .8; q.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * .8); } q.fill(); }
+      q.globalAlpha = 1; for (let k = 0; k < 8; k++) { const x = k * 128 + 64, gr2 = q.createLinearGradient(x - 16, 0, x + 16, 0); gr2.addColorStop(0, 'rgba(90,90,80,0)'); gr2.addColorStop(.5, 'rgba(90,90,80,.12)'); gr2.addColorStop(1, 'rgba(90,90,80,0)'); q.fillStyle = gr2; q.fillRect(x - 16, 0, 32, 384); q.fillStyle = 'rgba(120,120,110,.55)'; for (let y = 3; y < 384; y += 14) q.fillRect(x - 1, y, 2, 8); } });
+    side.repeat.set(1 / UX, 1);
+    const mesh = tex(64, 64, (q) => { q.fillStyle = '#eef1f3'; q.fillRect(0, 0, 64, 64); q.fillStyle = 'rgba(150,164,176,.5)'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { q.beginPath(); q.ellipse(x * 8 + (y % 2) * 4 + 2, y * 8 + 4, 1.9, 2.6, 0, 0, 7); q.fill(); } }); mesh.repeat.set(1 / .035, 1.4);
+    const dbl = (o) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, ...o });
+    band([[.004, -.012], [.012, 0], [.04, .004], [.09, .006], [.14, .004], [.172, 0], [.18, -.006]], dbl({ map: side }), .18);                                                // 점무늬 옆면
+    band([[.18, -.008], [.188, -.004], [.206, .002], [.224, -.004], [.232, -.01]], dbl({ map: mesh }), .05);                                                                    // 메쉬 띠
+    cord(.009, .002, .0065); cord(.182, .002, .0065); cord(.234, -.004, .0065);                                                                                                  // 베이지 파이핑
+    { const pos = [], uv = []; for (const [y, o] of [[.236, -.008], [.244, -.02], [.249, -.05], [.25, -.12]]) for (const q of ring) { pos.push(q[0] + q[2] * o, FH + y, q[1] + q[3] * o); uv.push(0, 0); } g.add(meshOf(pos, uv, gridIdx(4, NP + 1, true), dbl({ color: 0xf8f7f3 }))); bx(2 * A - .2, .004, 2 * B - .2, 0, FH + .248, 0, linen); }   // 윗면
+    { const t = tex(96, 256, (q) => { q.fillStyle = '#efece3'; q.fillRect(0, 0, 96, 256); q.fillStyle = '#1f5a48'; q.fillRect(0, 140, 96, 116); q.strokeStyle = '#4a4f4c'; q.lineWidth = 3; q.beginPath(); q.arc(48, 62, 24, 0, 7); q.stroke(); q.lineWidth = 2; for (const y of [66, 73, 80]) { q.beginPath(); q.moveTo(28, y); q.quadraticCurveTo(38, y - 5, 48, y); q.quadraticCurveTo(58, y + 5, 68, y); q.stroke(); }
+        q.beginPath(); q.moveTo(34, 62); q.lineTo(46, 46); q.lineTo(60, 62); q.stroke(); q.fillStyle = '#5a5f5c'; q.fillRect(28, 100, 40, 4); q.fillStyle = 'rgba(255,255,255,.85)'; q.fillRect(34, 166, 28, 6); for (const y of [182, 193, 204, 215]) q.fillRect(26, y, 44, 3); });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(.046, .122, .003), [pip, pip, pip, pip, std({ map: t, roughness: .8 }), std({ map: t, roughness: .8 })]); m.position.set(.5, FH + .118, -B - .009); m.rotation.y = Math.PI; g.add(m); } }   // 옆 라벨 (이불을 걷은 쪽)
+  // 누빔 패드: 머리 ↔ 발치 방향으로 길게 박은 골(7 cm 간격), 매트리스 윗면에 얹힘 (옆면은 매트리스가 그대로 보임)
+  { const CH = .07, sideD = 0, r = .011, hxm = .983, hzm = .728, nX = 62, zs = []; const zT = hzm - r + r * Math.PI / 2 + sideD;
     for (let z = -zT; z <= zT + 1e-6; z += CH / 7) zs.push(z);
     const wrap = (a, half) => { const A = Math.abs(a), sg2 = Math.sign(a), f = half - r; if (A <= f) return [a, 0]; const th = Math.min((A - f) / r, Math.PI / 2); return [sg2 * (f + r * Math.sin(th)), r * (1 - Math.cos(th)) + Math.max(0, A - f - r * Math.PI / 2)]; };
     const xT = hxm - r + r * Math.PI / 2 + sideD, pos = [], uv = [];
-    for (let i = 0; i < nX; i++) { const a = -xT + 2 * xT * i / (nX - 1); for (const z of zs) { const [px, dx2] = wrap(a, hxm), [pz, dz2] = wrap(z, hzm); pos.push(px, FH + .237 - Math.min(Math.max(dx2, dz2) + Math.min(dx2, dz2) * .25, r + sideD), pz); uv.push(a / .5, z / CH); } }
+    for (let i = 0; i < nX; i++) { const a = -xT + 2 * xT * i / (nX - 1); for (const z of zs) { const [px, dx2] = wrap(a, hxm), [pz, dz2] = wrap(z, hzm); pos.push(px, FH + .2525 - Math.min(Math.max(dx2, dz2) + Math.min(dx2, dz2) * .25, r + sideD), pz); uv.push(a / .5, z / CH); } }
     const m = meshOf(pos, uv, gridIdx(nX, zs.length, true), new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, map: tex(64, 256, (q) => {
       for (let y = 0; y < 256; y++) { const e = Math.abs(y - 128) / 128, d = 226 - 62 * Math.pow(e, 10) - 9 * Math.pow(e, 3); q.fillStyle = `rgb(${d | 0},${d + 1 | 0},${d | 0})`; q.fillRect(0, y, 64, 1); }
       for (let k = 0; k < 420; k++) { q.fillStyle = `rgba(${k % 2 ? '255,255,255' : '110,112,112'},${.03 + Math.random() * .07})`; q.fillRect(Math.random() * 64, Math.random() * 256, 6 + Math.random() * 40, 1); } }) }));
@@ -1237,7 +1256,7 @@ function addBed(headX, headZ, rot = 0) {   // (headX, headZ) = 머리맡이 닿�
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = -1 + 2 * i / (n - 1), b = -1 + 2 * j / (k - 1), x = hx2 * a * (1 - .075 * (1 - b * b)), z = hz2 * b * (1 - .06 * (1 - a * a)), q = Math.pow(Math.max(0, (1 - a * a) * (1 - b * b)), .42);
       const wr = Math.min(1, q * 2.2) * (.009 * vn(a * 3 + sd, b * 4) + .006 * vn(a * 7 + sd, b * 9)) , t = .002 + .082 * q * (1 + .1 * vn(a * 1.6 + sd, b * 1.6)) + wr; up.push(x, t, z); dn.push(x, -t * .72, z); uv.push(x / .4 + sd, (z + sd * .01) / STR); }
     const idx = gridIdx(n, k, true), off = n * k; gridIdx(n, k, false).forEach((v) => idx.push(v + off));
-    const m = meshOf([...up, ...dn], [...uv, ...uv], idx, cloth); m.rotation.set(0, yaw, tilt); m.position.set(.79, FH + .245 + .045 + Math.sin(tilt) * .235, pz); g.add(m);
+    const m = meshOf([...up, ...dn], [...uv, ...uv], idx, cloth); m.rotation.set(0, yaw, tilt); m.position.set(.79, FH + .26 + .045 + Math.sin(tilt) * .235, pz); g.add(m);
   }
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
   const gr = sg.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1971,7 +1990,8 @@ const PRODUCTS = [   // 가격은 2026년 12월 IKEA 코리아 페이지 기준
   { n: 'KALLAX 칼락스', d: '선반유닛, 화이트 · 77x147 cm', w: 109000, u: 'kallax-shelving-unit-white-20351884', p: [4.305, 1.3, 1.69] },
   { n: 'ALEX 알렉스', d: '책상, 화이트 · 100x48 cm', w: 149000, u: 'alex-desk-white-30473559', p: [1.25, .8, 4.6] },
   { n: '성수리빙 엘린', d: '템바보드 LED 서랍형 빅수납 원목침대 프레임', w: 290000, from: true, s: '오늘의집', u: 'ohouse-1783089', url: 'https://store.ohou.se/goods/1783089', p: [4.17, .86, 6.29] },
-  { n: '플로라침구 스트라이프 누빔 침대패드', d: '40수 순면 내추럴 스트라이프 누빔, 그레이', w: 26900, from: true, s: '오늘의집', u: 'ohouse-186794', url: 'https://store.ohou.se/goods/186794', p: [3.6, .58, 5.75] },
+  { n: '플로라침구 스트라이프 누빔 침대패드', d: '40수 순면 내추럴 스트라이프 누빔, 그레이', w: 26900, from: true, s: '오늘의집', u: 'ohouse-186794', url: 'https://store.ohou.se/goods/186794', p: [3.42, .58, 5.95] },
+  { n: '휴도 편안한제주 25 매트리스', d: '라텍스 본넬스프링, 퀸, 아이보리 · 150 × 200 × 25 cm', w: 239000, s: '오늘의집', u: 'ohouse-4251855', url: 'https://store.ohou.se/goods/4251855', p: [3.72, .4, 5.52] },
   { n: '픽켄드 스트라이프 차렵이불세트', d: '60수 텐셀모달, 소프트 베이지 (이불 + 베개커버)', w: 64000, from: true, s: '오늘의집', u: 'ohouse-3526789', url: 'https://store.ohou.se/goods/3526789', p: [2.75, .62, 6.2] },
   { n: 'EMMISLÖV 엠미슬뢰브', d: '쿠션형스툴, 비슬레 다크그레이 · 지름 43 × 높이 43 cm', w: 44900, u: 'emmisloev-pouffe-vissle-dark-grey-10572739', p: [1.64, .46, 4.6] },
   { n: 'KLEPPSTAD 클렙스타드', d: '옷장+도어3, 화이트 · 117x176 cm', w: 169000, u: 'kleppstad-wardrobe-with-3-doors-white-80441759', altKey: 'wardB', alt: BARO, p: [6.58, 1.45, 5.315] },
