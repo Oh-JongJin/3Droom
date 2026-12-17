@@ -220,7 +220,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0xcfc8ba, 1.5); scene.add(hemi)
 // 실제로 비치는 거울: 거울이 화면에 들어올 때만, 두 프레임에 한 번, 벽 너머에 있을 때는 건너뛰고 장면을 한 번 더 그린다
 function makeMirror(geo, tw, th) {
   const m = new Reflector(geo, { textureWidth: MOBILE ? tw / 2 : tw, textureHeight: MOBILE ? th / 2 : th, color: 0x8f9396, clipBias: .003 });
-  m.camera.layers.enable(1);      // 거울에는 내 캐릭터(레이어 1)도 비침
+  m.camera.layers.enable(1); m.camera.layers.enable(2);      // 거울에는 내 캐릭터(머리 = 레이어 1, 몸 = 레이어 2)도 비침
   const draw = m.onBeforeRender, wp = new THREE.Vector3(); let n = 0, drawn = false;
   m.onBeforeRender = function (...a) { if (n++ % 2) return; 
     if (mode === 'walk') { m.getWorldPosition(wp); if (wallBetween(player.x, player.z, wp.x, wp.z)) return; }
@@ -1847,6 +1847,7 @@ function nearDoor() {      // 지금 상호작용할 수 있는 대상 (문 · �
   for (const d of doors) {
     if (d.locked) continue;
     const dx = d.x - player.x, dz = d.z - player.z, k = Math.hypot(dx, dz); if (k >= (d.range ?? 1.4)) continue;
+    if (d.parts && wallBetween(player.x, player.z, d.x, d.z)) continue;           // 옷장 · 냉장고는 벽 너머에서 열 수 없음
     if (d.front && dx * d.front[0] + dz * d.front[1] > 0) continue;               // 벽 반대편에서는 대상이 아님
     if (k < .3) { if (bs < 2) { bs = 2; best = d; } continue; }                    // 바로 위에 서 있으면(앉을 자리 등) 그대로 선택
     const hdot = (dx * fx + dz * fz) / k; if (hdot < (d.aim ?? .78)) continue;   // 좌우로 약 39° 안에 들어와야 후보
@@ -2082,7 +2083,7 @@ const wandRig = new THREE.Group(); wandRig.rotation.order = 'YXZ'; wandScene.add
 const wandTip = new THREE.Sprite(glowMat(glowTex, 1));
 {
   const st = new THREE.Group(); st.rotation.x = -Math.PI / 2; wandRig.add(st);   // 지팡이 축(+y)을 앞쪽(-z)으로
-  const wood = std({ color: 0x4a2f1c, roughness: .55 }), dark = std({ color: 0x2c1a0f, roughness: .5 }), skin = std({ color: 0xe6b996, roughness: .8 }), cloth = std({ color: 0x17181d, roughness: .95 });
+  const wood = std({ color: 0x4a2f1c, roughness: .55 }), dark = std({ color: 0x2c1a0f, roughness: .5 }), skin = std({ color: 0xf0c9a8, roughness: .8 }), cloth = std({ color: 0xe0d8c6, roughness: .95 });
   const seg = (r0, r1, y0, y1, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, 12), m); q.position.y = (y0 + y1) / 2; st.add(q); return q; };
   seg(.012, .0125, -.045, .075, dark); seg(.0145, .0145, .075, .083, dark); seg(.0145, .0145, -.05, -.043, dark);   // 손잡이
   seg(.0095, .0035, .083, .36, wood);                                                                           // 가늘어지는 몸통
@@ -2276,7 +2277,7 @@ function frame(now) {
     player.gy = (player.gy ?? 0) + ((env.groundY?.(player.x, player.z) ?? 0) - (player.gy ?? 0)) * Math.min(1, dt * 10);
     walkCam.position.set(player.x, player.eye + player.gy, player.z);
     walkCam.rotation.set(player.pitch, player.yaw, 0);
-    updateAvatar(dt); if (view3.on || view3.d > .02) placeView3(dt); else walkCam.layers.disable(1);
+    updateAvatar(dt); if (view3.on || view3.d > .02) placeView3(dt); else { walkCam.layers.disable(1); walkCam.layers.enable(2); }
 
     const d = nearDoor(), sw = nearSwap(), touch = matchMedia('(pointer:coarse)').matches;
     ui('door', 'display', d && touch ? 'block' : 'none'); ui('swap', 'display', sw && touch ? 'block' : 'none'); ui('hint', 'opacity', (d || sw) && !touch ? '1' : '0');
@@ -2358,7 +2359,7 @@ function updateLeaks() {
   }
 }
 /* ───────────── 내 캐릭터 + 3인칭 시점 ─────────────
-   키 약 168 cm(눈높이 1.55 m에 맞춤). 레이어 1에 두어 1인칭 화면에서는 안 보이고 거울 · 조감도 · 3인칭에서만 보인다. 걷기 · 앉기 · 고개 움직임 */
+   키 약 168 cm(눈높이 1.55 m에 맞춤). 머리 · 목은 레이어 1(1인칭 화면에서는 숨김, 거울 · 조감도 · 3인칭에서만 보임), 몸 · 팔 · 다리는 레이어 2(1인칭에서 아래를 보면 보임). 걷기 · 앉기 · 고개 움직임 */
 const view3 = { on: false, d: 0 };
 const avatar = (() => {
   const root = new THREE.Group(), m = (c, r = .85) => std({ color: c, roughness: r });
@@ -2369,14 +2370,14 @@ const avatar = (() => {
   // 몸통: 후드 티 (골반 높이 .9 m 기준) — 앞쪽이 -z
   const body = G(root, 0, .9, 0);
   put(body, lathe([[.001, -.075], [.09, -.07], [.136, -.04], [.138, .03]]), pants, 0, 0, 0, 1, 1, .72);                                              // 골반
-  put(body, lathe([[.15, -.035], [.162, -.03], [.165, .01], [.158, .05], [.15, .16], [.158, .28], [.17, .37], [.165, .43], [.13, .475], [.07, .5], [.05, .515]]), top, 0, 0, 0, 1, 1, .68);
+  put(body, lathe([[.15, -.035], [.162, -.03], [.165, .01], [.158, .05], [.15, .16], [.158, .28], [.17, .37], [.165, .43], [.13, .475], [.07, .5], [.05, .515], [.001, .516]]), top, 0, 0, 0, 1, 1, .68);
   put(body, sph(.2, 32, 20), top, 0, .41, 0, .98, .37, .5);                                                                                          // 어깨선(몸통과 팔을 자연스럽게 이음)
   put(body, lathe([[.153, -.05], [.163, -.045], [.164, -.005], [.16, 0]]), topD, 0, 0, 0, 1, 1, .69);                                               // 밑단 시보리
-  put(body, new THREE.TorusGeometry(.062, .026, 10, 24), top, 0, .505, .012, 1.05, 1, 1).rotation.x = Math.PI / 2 + .25;                             // 목둘레(후드)
+  const collar = put(body, new THREE.TorusGeometry(.062, .026, 10, 24), top, 0, .505, .012, 1.05, 1, 1); collar.rotation.x = Math.PI / 2 + .25;                             // 목둘레(후드)
   put(body, sph(.085), top, 0, .455, .085, 1.15, .8, .5);                                                                                            // 뒤로 넘긴 후드
   put(body, new RoundedBoxGeometry(.17, .1, .02, 3, .009), topD, 0, .1, -.103).rotation.x = -.03;                                                    // 앞주머니
   for (const k of [-1, 1]) { const c = put(body, new THREE.CylinderGeometry(.0025, .0025, .11, 6), white, k * .028, .425, -.108); c.rotation.set(-.16, 0, k * .06); }   // 후드 끈
-  put(body, new THREE.CylinderGeometry(.043, .048, .1, 18), skin, 0, .545, .004);                                                                    // 목
+  const neck = put(body, new THREE.CylinderGeometry(.043, .048, .1, 18), skin, 0, .545, .004);                                                                    // 목
   // 머리
   const head = G(body, 0, .575, .002);
   put(head, lathe([[.001, -.022], [.022, -.02], [.042, -.008], [.058, .014], [.071, .042], [.08, .072], [.084, .1], [.083, .13], [.074, .16], [.055, .184], [.028, .197], [.001, .2]]), skin, 0, 0, 0, 1, 1, 1.1);   // 두상 + 턱 (한 덩어리)
@@ -2401,12 +2402,13 @@ const avatar = (() => {
     put(e, new THREE.CylinderGeometry(.034, .034, .06, 14), skin, 0, -.385, 0);
     put(e, new RoundedBoxGeometry(.088, .075, .235, 5, .035), shoe, 0, -.425, -.045); put(e, new RoundedBoxGeometry(.092, .022, .242, 3, .01), sole, 0, -.458, -.045);
     return { a, e }; };
-  const av = { root, body, head, aL: arm(-1), aR: arm(1), lL: leg(-1), lR: leg(1), phase: 0, amp: 0, sit: 0, yaw: player.yaw, px: player.x, pz: player.z };
+  const av = { root, body, head, aL: arm(-1), aR: arm(1), lL: leg(-1), lR: leg(1), phase: 0, amp: 0, sit: 0, down: 0, handOff: false, yaw: player.yaw, px: player.x, pz: player.z };
   // 발밑 그림자 (그림자 계산 대신 부드러운 얼룩 하나)
   { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
     av.blob = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); root.add(av.blob); }
-  root.traverse((o) => { o.layers.set(1); if (o.isMesh) o.receiveShadow = o !== av.blob; });
-  scene.add(root); orbitCam.layers.enable(1);
+  root.traverse((o) => { o.layers.set(2); if (o.isMesh) o.receiveShadow = o !== av.blob; });
+  head.traverse((o) => o.layers.set(1)); collar.layers.set(1); neck.layers.set(1);
+  scene.add(root); orbitCam.layers.enable(1); orbitCam.layers.enable(2); walkCam.layers.enable(2);
   return av;
 })();
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;      // 가까운 쪽으로 도는 각도 보간
@@ -2415,13 +2417,17 @@ function updateAvatar(dt) {
   A.px = player.x; A.pz = player.z;
   A.amp += ((walking ? Math.min(1.25, dist / Math.max(dt, .001) / 1.6) : 0) - A.amp) * Math.min(1, dt * 9); if (walking) A.phase += dist * 4.4;
   A.sit += ((player.sit ? 1 : 0) - A.sit) * Math.min(1, dt * 8);
-  const want = view3.on && !player.sit ? (walking ? Math.atan2(-mx_, -mz_) : A.yaw) : player.yaw;   // 3인칭에서는 걷는 방향으로 몸을 돌림
-  A.yaw = turn(A.yaw, want, view3.on ? Math.min(1, dt * 10) : 1);
+  const fp = mode === 'walk' && view3.d < .3;                                                       // 1인칭으로 보고 있는지
+  const want = view3.on && !fp && !player.sit ? (walking ? Math.atan2(-mx_, -mz_) : A.yaw) : player.yaw;   // 3인칭에서는 걷는 방향으로 몸을 돌림
+  A.yaw = turn(A.yaw, want, view3.on && !fp ? Math.min(1, dt * 10) : 1);
+  A.down += ((fp ? Math.max(0, Math.min(1, (-player.pitch - .12) / .55)) : 0) - A.down) * Math.min(1, dt * 8);   // 1인칭에서 아래를 볼수록 1: 두 손이 앞으로 나와 보임
+  if (A.handOff !== wand.out) { A.handOff = wand.out; A.aR.a.traverse((o) => o.layers.set(wand.out ? 1 : 2)); }   // 지팡이를 들면 오른팔은 지팡이 든 손 그림이 대신함
   const s1 = Math.sin(A.phase), w = A.amp * (1 - A.sit), t = A.sit, breath = Math.sin(performance.now() / 900) * .004;
-  A.root.position.set(player.x, (player.gy ?? 0) - .37 * t + Math.abs(Math.cos(A.phase)) * .018 * w, player.z); A.root.rotation.y = A.yaw;
+  const back = (fp ? .1 : 0) + .12 * A.down * (1 - t);                                                       // 눈은 몸 중심보다 앞에 있으므로 몸을 살짝 뒤로
+  A.root.position.set(player.x + Math.sin(A.yaw) * back, (player.gy ?? 0) - .37 * t + Math.abs(Math.cos(A.phase)) * .018 * w, player.z + Math.cos(A.yaw) * back); A.root.rotation.y = A.yaw;
   A.blob.position.y = .012 + .37 * t - Math.abs(Math.cos(A.phase)) * .018 * w;
   for (const [L, q, k] of [[A.lL, s1, -1], [A.lR, -s1, 1]]) { L.a.rotation.set(q * .5 * w + 1.5 * t, 0, k * .05 * t); L.e.rotation.x = -Math.max(0, -Math.cos(A.phase + (k > 0 ? Math.PI : 0) + .4)) * .75 * w - 1.5 * t; }
-  for (const [R, q, k] of [[A.aL, -s1, -1], [A.aR, s1, 1]]) { R.a.rotation.set(q * .42 * w + .55 * t + .03, 0, k * (.1 - .04 * t)); R.e.rotation.x = .16 + .22 * w + .75 * t; }
+  for (const [R, q, k] of [[A.aL, -s1, -1], [A.aR, s1, 1]]) { const dn = A.down * (1 - t * .6); R.a.rotation.set(q * (.42 - .17 * dn) * w + .55 * t + .03 + .36 * dn, 0, k * (.1 - .04 * t + .02 * dn)); R.e.rotation.set(.16 + .22 * w + .75 * t + 1.02 * dn, 0, -k * .42 * dn); }
   A.body.rotation.x = -.03 * w; A.body.scale.y = 1 + breath * .6;
   let hy = Math.atan2(Math.sin(player.yaw - A.yaw), Math.cos(player.yaw - A.yaw)); if (Math.abs(hy) > 1.7) hy = 0;   // 고개는 시선을 따라가되 뒤로 꺾이지는 않게
   A.head.rotation.set(Math.max(-.6, Math.min(.6, player.pitch * .7)), Math.max(-1, Math.min(1, hy)), 0);
@@ -2440,11 +2446,11 @@ function camBlocked(x, z) {
 function placeView3(dt) {
   const pt = Math.max(-1.2, Math.min(.7, player.pitch - .12)), cp = Math.cos(pt), bx = Math.sin(player.yaw) * cp, by = -Math.sin(pt), bz = Math.cos(player.yaw) * cp, ty = player.eye + (player.gy ?? 0) + .08;
   let free = .1; if (view3.on) for (; free < 2.1; free += .06) if (camBlocked(player.x + bx * (free + .06), player.z + bz * (free + .06))) break;      // 벽 · 큰 가구에 닿기 직전까지만 물러남
-  const goal = view3.on ? free : 0; view3.d = goal < view3.d && view3.on ? goal : view3.d + (goal - view3.d) * Math.min(1, dt * 6);
+  const goal = view3.on && free > .56 ? free : 0;                // 물러날 자리가 없으면 1인칭으로 view3.d = goal < view3.d && view3.on ? goal : view3.d + (goal - view3.d) * Math.min(1, dt * 6);
   const top = player.z >= 1.1 ? H - .12 : 3.2, d = view3.d, k = Math.min(1, d / .6);
   walkCam.position.set(player.x + bx * d, Math.max((player.gy ?? 0) + .25, Math.min(top, ty - .08 * (1 - k) + by * d)), player.z + bz * d);
   walkCam.rotation.set(player.pitch + (pt - player.pitch) * k, player.yaw, 0);
-  if (d > .55) walkCam.layers.enable(1); else walkCam.layers.disable(1);      // 카메라가 몸에 너무 붙으면 캐릭터를 숨김
+  if (d > .55) walkCam.layers.enable(1); else walkCam.layers.disable(1); if (d > .55 || d < .04) walkCam.layers.enable(2); else walkCam.layers.disable(2);      // 카메라가 몸을 지나가는 동안만 숨김
 }
 function toggleView3() {
   if (mode !== 'walk') setMode('walk');
