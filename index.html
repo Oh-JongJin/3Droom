@@ -1822,6 +1822,7 @@ function setMode(m) {
 }
 function teleport(x, z, yaw) {
   player.sit = null; player.x = x; player.z = z; if (yaw !== undefined) { player.yaw = yaw; player.pitch = 0; }
+  view3.off = view3.want = 0;
   collide(player); setMode('walk');
 }
 $('mode').onclick = () => setMode(mode === 'walk' ? 'orbit' : 'walk');
@@ -2360,7 +2361,7 @@ function updateLeaks() {
 }
 /* ───────────── 내 캐릭터 + 3인칭 시점 ─────────────
    키 약 168 cm(눈높이 1.55 m에 맞춤). 머리 · 목은 레이어 1(1인칭 화면에서는 숨김, 거울 · 조감도 · 3인칭에서만 보임), 몸 · 팔 · 다리는 레이어 2(1인칭에서 아래를 보면 보임). 걷기 · 앉기 · 고개 움직임 */
-const view3 = { on: false, d: 0 };
+const view3 = { on: false, d: 0, off: 0, want: 0 };
 const avatar = (() => {
   const root = new THREE.Group(), m = (c, r = .85) => std({ color: c, roughness: r });
   const skin = m(0xf0c9a8, .65), hair = m(0x2b211d, .55), top = m(0xe9e2d2, .95), topD = m(0xd8cfbb, .95), pants = m(0x4a5d78, .95), shoe = m(0xf4f4f2, .6), sole = m(0xc9c4ba, .8), dark = m(0x231c1a, .4), lip = m(0xc9807a, .6), white = m(0xffffff, .3);
@@ -2427,7 +2428,7 @@ function updateAvatar(dt) {
   A.root.position.set(player.x + Math.sin(A.yaw) * back, (player.gy ?? 0) - .37 * t + Math.abs(Math.cos(A.phase)) * .018 * w, player.z + Math.cos(A.yaw) * back); A.root.rotation.y = A.yaw;
   A.blob.position.y = .012 + .37 * t - Math.abs(Math.cos(A.phase)) * .018 * w;
   for (const [L, q, k] of [[A.lL, s1, -1], [A.lR, -s1, 1]]) { L.a.rotation.set(q * .5 * w + 1.5 * t, 0, k * .05 * t); L.e.rotation.x = -Math.max(0, -Math.cos(A.phase + (k > 0 ? Math.PI : 0) + .4)) * .75 * w - 1.5 * t; }
-  for (const [R, q, k] of [[A.aL, -s1, -1], [A.aR, s1, 1]]) { const dn = A.down * (1 - t * .6); R.a.rotation.set(q * (.42 - .17 * dn) * w + .55 * t + .03 + .36 * dn, 0, k * (.1 - .04 * t + .02 * dn)); R.e.rotation.set(.16 + .22 * w + .75 * t + 1.02 * dn, 0, -k * .42 * dn); }
+  for (const [R, q, k] of [[A.aL, -s1, -1], [A.aR, s1, 1]]) { const dn = A.down * (1 - t * .6); R.a.rotation.set(q * (.42 - .17 * dn) * w + .55 * t + .02 + .3 * dn, 0, k * (.1 - .04 * t - .07 * dn)); R.e.rotation.set(.04 + .08 * w + .75 * t, 0, 0); }
   A.body.rotation.x = -.03 * w; A.body.scale.y = 1 + breath * .6;
   let hy = Math.atan2(Math.sin(player.yaw - A.yaw), Math.cos(player.yaw - A.yaw)); if (Math.abs(hy) > 1.7) hy = 0;   // 고개는 시선을 따라가되 뒤로 꺾이지는 않게
   A.head.rotation.set(Math.max(-.6, Math.min(.6, player.pitch * .7)), Math.max(-1, Math.min(1, hy)), 0);
@@ -2443,18 +2444,35 @@ function camBlocked(x, z) {
     if (Math.hypot(x - c.ax - vx * t, z - c.az - vz * t) < c.r + .12) return true; }
   return false;
 }
+const V3_ANG = [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, Math.PI];
+function view3Free(a, cp) {      // 시선 뒤쪽에서 a만큼 돌아간 방향으로 벽 · 큰 가구에 닿기 전까지 물러날 수 있는 거리
+  const sx = Math.sin(player.yaw + a) * cp, sz = Math.cos(player.yaw + a) * cp; let f = .1;
+  for (; f < 2.1; f += .06) if (camBlocked(player.x + sx * (f + .06), player.z + sz * (f + .06))) break;
+  return f;
+}
 function placeView3(dt) {
-  const pt = Math.max(-1.2, Math.min(.7, player.pitch - .12)), cp = Math.cos(pt), bx = Math.sin(player.yaw) * cp, by = -Math.sin(pt), bz = Math.cos(player.yaw) * cp, ty = player.eye + (player.gy ?? 0) + .08;
-  let free = .1; if (view3.on) for (; free < 2.1; free += .06) if (camBlocked(player.x + bx * (free + .06), player.z + bz * (free + .06))) break;      // 벽 · 큰 가구에 닿기 직전까지만 물러남
-  const goal = view3.on && free > .56 ? free : 0;                // 물러날 자리가 없으면 1인칭으로 view3.d = goal < view3.d && view3.on ? goal : view3.d + (goal - view3.d) * Math.min(1, dt * 6);
-  const top = player.z >= 1.1 ? H - .12 : 3.2, d = view3.d, k = Math.min(1, d / .6);
-  walkCam.position.set(player.x + bx * d, Math.max((player.gy ?? 0) + .25, Math.min(top, ty - .08 * (1 - k) + by * d)), player.z + bz * d);
-  walkCam.rotation.set(player.pitch + (pt - player.pitch) * k, player.yaw, 0);
-  if (d > .55) walkCam.layers.enable(1); else walkCam.layers.disable(1); if (d > .55 || d < .04) walkCam.layers.enable(2); else walkCam.layers.disable(2);      // 카메라가 몸을 지나가는 동안만 숨김
+  const pt = Math.max(-1.2, Math.min(.7, player.pitch - .12)), cp = Math.cos(pt), ty = player.eye + (player.gy ?? 0) + .08;
+  let goal = 0;
+  if (view3.on) {
+    // 등 뒤가 막혀 있으면(벽 앞 · 좁은 방) 자리가 나는 쪽으로 카메라를 옆으로 돌려 캐릭터가 항상 보이게 한다. 뒤에 자리가 생기면 다시 뒤로
+    const back = view3Free(0, cp), here = view3Free(view3.want, cp);
+    if (back >= 1.15) view3.want = 0;
+    else if (here < .8) { let best = 0, bf = back; for (const a of V3_ANG) { const f = view3Free(a, cp); if (f >= 1.05) { best = a; bf = f; break; } if (f > bf + .05) { best = a; bf = f; } } view3.want = best; }
+    view3.off = turn(view3.off, view3.want, Math.min(1, dt * 7));
+    if (view3Free(view3.off, cp) < .6) view3.off = view3.want;
+    goal = view3Free(view3.off, cp);
+  }
+  if (view3.on && goal < view3.d) view3.d = goal; else view3.d += (goal - view3.d) * Math.min(1, dt * 6);
+  const yaw = player.yaw + view3.off, top = player.z >= 1.1 ? H - .12 : 3.2, d = view3.d, k = Math.min(1, d / .6);
+  walkCam.position.set(player.x + Math.sin(yaw) * cp * d, Math.max((player.gy ?? 0) + .25, Math.min(top, ty - .08 * (1 - k) - Math.sin(pt) * d)), player.z + Math.cos(yaw) * cp * d);
+  walkCam.rotation.set(player.pitch + (pt - player.pitch) * k, player.yaw + view3.off * k, 0);
+  const far = d > .45;
+  if (far) walkCam.layers.enable(1); else walkCam.layers.disable(1);
+  if (far || d < .04) walkCam.layers.enable(2); else walkCam.layers.disable(2);
 }
 function toggleView3() {
   if (mode !== 'walk') setMode('walk');
-  view3.on = !view3.on; if (view3.on && wand.out) toggleWand(); if (view3.on) avatar.yaw = player.yaw;
+  view3.on = !view3.on; if (view3.on && wand.out) toggleWand(); if (view3.on) { avatar.yaw = player.yaw; view3.off = view3.want = 0; }
   $('view3').textContent = view3.on ? '👁 1인칭' : '🧍 3인칭'; document.body.classList.toggle('v3', view3.on);
 }
 $('view3').onclick = (e) => { toggleView3(); e.currentTarget.blur(); };
